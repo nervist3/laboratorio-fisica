@@ -783,11 +783,16 @@ function cuerpos(raw,nums){
     const ref=v?v.i:mm.i,near=arr=>arr.filter(x=>x.i>=a&&x.i<b).sort((p,q)=>Math.abs(p.i-ref)-Math.abs(q.i-ref))[0];
     const an=near(angs),dr=near(dirs.filter(x=>!angs.some(g=>x.i>=g.i&&x.i<g.j)));
     const mag=reposo?0:(v?Math.abs(v.v):0);
-    return{m:mm.v,mag,reposo,vi:v&&!reposo?v.i:null,
+    return{m:mm.v,mNota:mm.u==='kg'?'':mm.u.replace(/^kg \(|\)$/g,''),mag,reposo,vi:v&&!reposo?v.i:null,
       sign:dr?CARD[dr.w][0]:v&&v.v<0?-1:1,dirTxt:dr?dr.txt:v&&v.v<0&&!reposo?'el número trae signo −':null,desconocida:!v&&!reposo,
       ang:an?an.a:(dr?CARD[dr.w][1]:0),angTxt:an?an.txt:(dr?dr.txt:null),
       opuesto:!dr&&/sentidos? (?:opuestos?|contrarios?)|direcci[oó]n(?:es)? (?:opuestas?|contrarias?)/.test(low.slice(a,b))};
   });
+  {const rm=/respectivamente/.exec(low);if(rm&&res.length===2){
+    const ini=([...low.slice(0,rm.index).matchAll(/[.;!?](?:\s|$)/g)].pop()?.index??-2)+2,fin2=low.slice(rm.index).search(/[.;!?](?:\s|$)/),hasta=fin2<0?low.length:rm.index+fin2,
+      dentro=x=>x.i>=ini&&x.i<hasta,ds=dirs.filter(d=>dentro(d)&&!angs.some(g=>d.i>=g.i&&d.i<g.j)),as=angs.filter(dentro);
+    if(ds.length>=2)res.forEach((c,k)=>{if(c.reposo)return;const d=ds[k];c.sign=CARD[d.w][0];c.dirTxt=d.txt+' (respectivamente)';c.ang=CARD[d.w][1];c.angTxt=c.dirTxt;c.opuesto=false});
+    if(as.length>=2)res.forEach((c,k)=>{c.ang=as[k].a;c.angTxt=as[k].txt+' (respectivamente)'})}}
   // «en sentido opuesto» sin otra dirección: signo contrario al del otro cuerpo
   res.forEach((c,i)=>{const o=res[1-i];if(c.opuesto&&o&&!o.opuesto){c.sign=-o.sign;c.dirTxt='en sentido opuesto al otro'}});
   // si a los dos les falta la velocidad inicial (péndulo balístico: «contra un bloque que cuelga»), el segundo está quieto
@@ -828,6 +833,14 @@ function analizar(){
     if(k.fric.length)plan.push('Si después se desliza con fricción: trabajo de la fricción, ½MVf² = μ_k·M·g·d.');
     if(k.ener.length)plan.push('Te piden energía: compara K antes y K después.');go='choque-1d'}
   else{tipo='No lo reconozco';plan=['No encontré palabras de choque ni de equilibrio. Revisa el texto o prueba con otro enunciado.']}
+  {const ms=nums.filter(n=>n.u.startsWith('kg')),FAC={doble:2,triple:3,'cuádruple':4,cuadruple:4,mitad:.5,'tercera parte':1/3,'cuarta parte':.25,dos:2,tres:3,cuatro:4,cinco:5},
+     q=/(?:el |la |de |una? )?(doble|triple|cu[aá]druple|mitad|tercera parte|cuarta parte|(\d+(?:[.,]\d+)?|dos|tres|cuatro|cinco) veces)(?: de)?(?: (?:la|su))? masa|masa (doble|triple|mitad)/i.exec(raw);
+   if((go==='choque-1d'||go==='choque-2d')&&ms.length===1&&q){const w=(q[3]||q[1]).toLowerCase(),f=q[2]?(FAC[q[2].toLowerCase()]??parseFloat(q[2].replace(',','.'))):FAC[w.replace(/ veces$/,'')];
+     if(f){nums.push({v:ms[0].v*f,u:'kg ('+q[0].trim()+' = '+(+f.toFixed(4))+' × '+(+ms[0].v.toFixed(4))+' kg)',i:q.index,j:q.index+q[0].length});nums.sort((a,b)=>a.i-b.i)}}
+   // sin números de masa pero con «masa m» y «masa 2m»: se toma m = 1 kg (la respuesta de velocidad no depende de m)
+   const sim=[...raw.matchAll(/masas? (?:de )?(\d+(?:[.,]\d+)?)?\s?m\b(?![\/²³a-záéíóúñ])/gi)];
+   if((go==='choque-1d'||go==='choque-2d')&&!ms.length&&sim.length>=2){sim.slice(0,2).forEach(x=>{const f=x[1]?parseFloat(x[1].replace(',','.')):1;
+     nums.push({v:f,u:'kg (tomando m = 1 kg)',i:x.index+x[0].search(/\d|m\b/i),j:x.index+x[0].length})});nums.sort((a,b)=>a.i-b.i)}}
   {const ms=nums.filter(n=>n.u.startsWith('kg')),q=/(?:otr[oa]s? )?(?:id[eé]ntic[oa]|de (?:igual|la misma) masa|igual(?:es)? en masa)/i.exec(raw); // «choca con otra idéntica»
    if((go==='choque-1d'||go==='choque-2d')&&ms.length===1&&q){nums.push({v:ms[0].v,u:'kg (igual a la del otro)',i:q.index,j:q.index+q[0].length});nums.sort((a,b)=>a.i-b.i)}}
   if((go==='choque-1d'||go==='choque-2d')&&nums.filter(n=>n.u.startsWith('kg')).length<2)nums.forEach(n=>{if(n.u==='n'){n.v/=9.8;n.u='kg (de N: m = W/g)'}}); // dan el peso en vez de la masa
@@ -858,8 +871,8 @@ function analizar(){
    '<p style="margin:6px 0 0;font-size:13px;color:var(--muted)"><mark class="dato">azul</mark> = dato · <mark class="dir">naranja</mark> = dirección (de ahí sale el signo) · <mark>amarillo</mark> = palabra clave</p></div>';
   if(B.length>=2){
     const fila=(c,n)=>go==='choque-1d'
-      ?'<li><b>Cuerpo '+n+':</b> m'+n+' = '+num(c.m)+' kg, V0'+n+' = <b>'+(c.desconocida?'?':c.reposo?'0':(c.sign<0?'−':'+')+num(c.mag))+' m/s</b> ← '+(c.desconocida?'es la incógnita (no la dan)':c.supuesto?'no dice que se mueva: supuse que está quieto':c.reposo?'está en reposo':c.dirTxt?'dice «'+esc(c.dirTxt)+'», entonces '+(c.sign<0?'<b>negativa</b>':'positiva'):'no encontré dirección, supuse positiva')+'</li>'
-      :'<li><b>Cuerpo '+n+':</b> m = '+num(c.m)+' kg, V0 = '+num(c.mag)+' m/s, <b>θ = '+f(c.ang,1).replace(/\.0$/,'').replace('-','−')+'°</b> ← '+(c.reposo?'está en reposo':c.angTxt?'dice «'+esc(c.angTxt)+'»':'no encontré dirección, supuse 0° (este)')+'</li>';
+      ?'<li><b>Cuerpo '+n+':</b> m'+n+' = '+num(c.m)+' kg'+(c.mNota?' <small>('+esc(c.mNota)+')</small>':'')+', V0'+n+' = <b>'+(c.desconocida?'?':c.reposo?'0':(c.sign<0?'−':'+')+num(c.mag))+' m/s</b> ← '+(c.desconocida?'es la incógnita (no la dan)':c.supuesto?'no dice que se mueva: supuse que está quieto':c.reposo?'está en reposo':c.dirTxt?'dice «'+esc(c.dirTxt)+'», entonces '+(c.sign<0?'<b>negativa</b>':'positiva'):'no encontré dirección, supuse positiva')+'</li>'
+      :'<li><b>Cuerpo '+n+':</b> m = '+num(c.m)+' kg'+(c.mNota?' <small>('+esc(c.mNota)+')</small>':'')+', V0 = '+num(c.mag)+' m/s, <b>θ = '+f(c.ang,1).replace(/\.0$/,'').replace('-','−')+'°</b> ← '+(c.reposo?'está en reposo':c.angTxt?'dice «'+esc(c.angTxt)+'»':'no encontré dirección, supuse 0° (este)')+'</li>';
     out+='<div><p class="label">Datos con su signo</p><p style="margin:0 0 6px">'+(go==='choque-1d'?'Convención: derecha / este / norte / arriba = <b>+</b>; izquierda / oeste / sur / abajo = <b>−</b>.':'Ángulos desde el este (+x) girando hacia el norte: este 0°, norte 90°, oeste 180°, sur 270°.')+'</p><ul style="margin:0;padding-left:20px">'+fila(B[0],'A')+fila(B[1],'B')+
       (D1?'<li><b>Después:</b> cuerpo '+(D1.who?'B':'A')+', '+(D1.who?'VfB':'VfA')+' = <b>'+(D1.u<0?'−':'+')+num(Math.abs(D1.u))+' m/s</b> ← '+(D1.txt?'dice «'+esc(D1.txt)+'», entonces '+(D1.u<0?'<b>negativa</b>':'positiva'):'no encontré dirección, supuse positiva')+'</li>':'')+
       (D?'<li><b>Después:</b> el cuerpo '+(D.who?'B':'A')+' sale a '+num(D.u)+' m/s, <b>θ = '+num(D.b)+'°</b> ← dice «'+esc(D.txt)+'»'+(D.who?' (en el simulador lo pongo como cuerpo A)':'')+'</li>':'')+'</ul></div>';

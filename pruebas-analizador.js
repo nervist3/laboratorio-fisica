@@ -36,6 +36,14 @@ const CASOS=[
  {t:'Un carro A de 1.5 kg va a 3 m/s hacia la derecha y choca con un carro B de 1 kg en reposo. Después del choque B se mueve a 2.4 m/s. ¿Qué velocidad tiene A?',tipo:'velocidad final',datos:['+3 m/s','0 m/s'],sol:['1.4 m/s']},
  {t:'Un patinador de 80 kg que se desliza a 2 m/s atrapa a una niña de 40 kg que estaba quieta. ¿Con qué rapidez se mueven juntos?',tipo:'1D',datos:['+2 m/s','0 m/s'],sol:['1.333']},
  {t:'Una masa de 5 kg, que se mueve a 4 m/s hacia la izquierda, choca contra otra de 3 kg que se mueve a 2 m/s hacia la derecha; después del choque se mueven juntas.',tipo:'1D',datos:['−4 m/s','+2 m/s'],sol:['−1.75']},
+ // ---- «respectivamente» y masas relativas
+ {t:'Dos bloques de 2 kg y 3 kg se mueven hacia la izquierda y hacia la derecha, respectivamente, a 4 m/s y 1 m/s, y quedan pegados.',tipo:'1D',datos:['−4 m/s','+1 m/s'],sol:['−1 m/s']},
+ {t:'Dos bloques de 2 kg y 3 kg se mueven a 4 m/s y 1 m/s hacia la derecha y hacia la izquierda respectivamente. Chocan y quedan unidos.',tipo:'1D',datos:['+4 m/s','−1 m/s'],sol:['1 m/s']},
+ {t:'Dos discos de 1 kg y 2 kg se mueven a 3 m/s y 2 m/s formando 0° y 90° con el eje x, respectivamente. Chocan y quedan pegados.',tipo:'2D',datos:['θ = 0°','θ = 90°'],sol:['1.667','53.1']},
+ {t:'Una bola de 2 kg que va a 6 m/s hacia la derecha choca con otra que tiene el doble de masa y está en reposo. Quedan unidas.',tipo:'1D',datos:['+6 m/s','0 m/s'],sol:['2 m/s']},
+ {t:'Un carrito de 3 kg a 4 m/s choca elásticamente de frente con otro de la mitad de masa que está en reposo.',tipo:'1D',datos:['+4 m/s','0 m/s'],sol:['1.333','5.333']},
+ {t:'Un bloque de 1.5 kg en reposo es golpeado por otro de triple masa que va a 2 m/s, y quedan juntos.',tipo:'1D',datos:['0 m/s','+2 m/s'],sol:['1.5 m/s']},
+ {t:'Un vagón de masa m que va a 6 m/s choca con otro de masa 2m en reposo y quedan acoplados.',tipo:'1D',datos:['+6 m/s','0 m/s'],sol:['2 m/s']},
 ];
 function correr(){const fallos=[];
   for(const c of CASOS){document.getElementById('an-txt').value=c.t;analizar();const o=document.getElementById('an-out');o.querySelectorAll('details').forEach(d=>d.open=true);
