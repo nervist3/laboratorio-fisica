@@ -102,6 +102,7 @@ svg .strong{fill:var(--ink);font-weight:600;font-size:13px}
 .found span{font:13px var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:3px 8px}
 footer{color:var(--muted);font-size:12.5px;margin-top:28px}
 @media (prefers-reduced-motion:reduce){.bar{transition:none}}
+#an-out{scroll-margin-top:64px}
 /* celular: pestañas en una fila deslizable, menos relleno y dibujos que caben enteros con letra más grande */
 @media (max-width:600px){
   body{padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px))}
@@ -805,7 +806,9 @@ function analizar(){
     else{LOAD['2d'](D?{mode:'s',m1:O[0].m,v1:O[0].mag,a1:O[0].ang,m2:O[1].m,v2:O[1].mag,a2:O[1].ang,u1:D.u,b1:D.b}:{mode:'p',m1:B[0].m,v1:B[0].mag,a1:B[0].ang,m2:B[1].m,v2:B[1].mag,a2:B[1].ang});goView('choque-2d')}
     scrollTo(0,0)};
 }
-$('an-go').onclick=analizar;
+/* al analizar, bajar hasta el resultado: queda debajo del cuadro y en celular no se ve */
+const verRes=()=>{if($('an-out').innerHTML)$('an-out').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})};
+$('an-go').onclick=()=>{analizar();verRes()};
 /* Foto del enunciado: se lee el texto con Gemini (2.5 Flash, como Atlas) a través de un puente en Supabase que guarda la clave.
    Dentro del visor de Claude (donde la página no puede salir a internet) se usa Claude para leerla. */
 const PUENTE='https://lrveexwawampybswriru.supabase.co/functions/v1/leer-enunciado';
@@ -827,7 +830,7 @@ function fotoBase64(f){return new Promise((ok,mal)=>{const u=URL.createObjectURL
     try{const{text}=conClaude?await sample(PROMPT_FOTO,{images:f,signal:ctl.signal,cache:false,onText:({text})=>{txt.value=text}})
                               :await porGemini(f,ctl.signal,t=>{txt.value=t});
       if(text.trim()==='SIN TEXTO'){txt.value=antes;msg.textContent='No pude leer un enunciado en esa foto. Prueba con más luz y más cerca.'}
-      else{msg.textContent='Listo: revisa que el texto esté bien (corrígelo si hace falta) y se analiza abajo.';analizar()}}
+      else{msg.textContent='Listo: revisa que el texto esté bien (corrígelo si hace falta) y se analiza abajo.';analizar();verRes()}}
     catch(e){if(!txt.value.trim()||e.code!=='cancelled')txt.value=e.text||antes;
       msg.textContent=e.code==='cancelled'?'Lectura detenida.':e.code==='not_granted'||e.code==='sampling_disabled'?'No se dio permiso para leer fotos. Escribe el enunciado.':e.code==='image_rejected'?'Esa imagen no sirve (muy grande o de otro tipo). Prueba con otra foto.':e.code==='rate_limited'?'Demasiadas lecturas seguidas: espera un rato y vuelve a intentar.':'No se pudo leer la foto (revisa tu internet). Intenta de nuevo o escribe el enunciado.';
       if(e.code==='not_granted'||e.code==='sampling_disabled')return}
