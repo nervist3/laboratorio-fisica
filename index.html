@@ -73,8 +73,8 @@ mark small{font-weight:600}
 .steps li{padding-left:4px}
 .steps li.hid{display:none}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-button.b{font:500 14px var(--body);padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
-button.b:hover{border-color:var(--muted)}
+button.b,label.b{font:500 14px var(--body);padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
+button.b:hover,label.b:hover{border-color:var(--muted)}
 button.p{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .chk{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
 .chk label,.fields label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
@@ -307,6 +307,26 @@ const $=i=>document.getElementById(i);
 const f=(x,n=2)=>{const v=Math.abs(x)<5e-10?0:x;return v.toFixed(n)};
 const sg=x=>x<0?'('+f(x)+')':f(x);
 /* Desarrollo 1D estilo cuaderno: Ec. 1 (momento), Ec. 2 (elástico/restitución), sustitución */
+/* coeficiente de restitución que resulta de los datos (para el simulador) */
+function eDe(B,D1){const[v1,v2]=B.map(c=>c.sign*c.mag),M=B[0].m+B[1].m,P=B[0].m*v1+B[1].m*v2,
+  u=D1.who?(P-B[1].m*D1.u)/B[0].m:(P-B[0].m*D1.u)/B[1].m,[a,b]=D1.who?[u,D1.u]:[D1.u,u];return v1===v2?0:-(a-b)/(v1-v2)}
+function pasos1Dfin(m1,v1,m2,v2,who,u){
+  const n=x=>String(+(Math.abs(x)<5e-10?0:x).toFixed(4)).replace('-','−'),p_=x=>x<0?'('+n(x)+')':n(x),
+    E=(l,t)=>'<div class="ec">'+l+(t?'<span class="tag">— ('+t+')</span>':'')+'</div>',H=t=>'<p class="ech">'+t+'</p>',P=m1*v1+m2*v2;
+  const [mk,mx,X,K]=who?[m2,m1,'VfA','VfB']:[m1,m2,'VfB','VfA']; // mk: masa del cuerpo conocido; X: la incógnita
+  const x=(P-mk*u)/mx,[a,b]=who?[x,u]:[u,x];
+  let h=H('Conservación del momento (Σp antes = Σp después)')+E('mA·V0A + mB·V0B = mA·VfA + mB·VfB')+
+    E('('+n(m1)+' kg)('+n(v1)+' m/s) + ('+n(m2)+' kg)('+n(v2)+' m/s) = '+(who?'('+n(m1)+' kg)·VfA + ('+n(m2)+' kg)('+n(u)+' m/s)':'('+n(m1)+' kg)('+n(u)+' m/s) + ('+n(m2)+' kg)·VfB'))+
+    E(n(m1*v1)+' '+(m2*v2<0?'− '+n(-m2*v2):'+ '+n(m2*v2))+' = '+(who?n(m1)+'·VfA + '+n(m2*u):n(m1*u)+' + '+n(m2)+'·VfB'))+
+    E(n(P)+' = '+(who?n(m1)+'·VfA + '+n(m2*u):n(m1*u)+' + '+n(m2)+'·VfB'))+
+    E(n(P)+' − '+p_(mk*u)+' = '+n(mx)+'·'+X)+E(n(P-mk*u)+' = '+n(mx)+'·'+X)+
+    E(X+' = '+FR(n(P-mk*u),n(mx))+' = <b>'+n(x)+' m/s</b>')+
+    '<p>'+(x<0?'El signo − significa que sale <b>hacia la izquierda</b>.':x>0?'El signo + significa que sale <b>hacia la derecha</b>.':'Queda detenido.')+'</p>';
+  const K0=.5*m1*v1*v1+.5*m2*v2*v2,Kf=.5*m1*a*a+.5*m2*b*b,e=v1===v2?0:-(a-b)/(v1-v2);
+  h+=H('¿Qué tipo de choque es? (verificación con la energía)')+E('K antes = ½·mA·V0A² + ½·mB·V0B² = '+n(K0)+' J')+E('K después = ½·mA·VfA² + ½·mB·VfB² = '+n(Kf)+' J')+
+    '<p>'+(Kf>K0*1.0001?'La energía <b>aumenta</b>: con estos datos el choque no es posible sin una fuente de energía (revisa el enunciado).':Math.abs(Kf-K0)<=K0*1e-4?'La energía se conserva: el choque es <b>elástico</b>.':'Se pierden '+n(K0-Kf)+' J: el choque es <b>inelástico</b> (no es elástico ni quedan pegados).')+
+    ' Coeficiente de restitución: e = '+n(e)+'.</p>';
+  return h}
 function pasos1D(m1,v1,m2,v2,e){
   const n=x=>String(+(Math.abs(x)<5e-10?0:x).toFixed(4)).replace('-','−'),p_=x=>x<0?'('+n(x)+')':n(x),pm=x=>x<0?'− '+n(-x):'+ '+n(x),
     E=(l,t)=>'<div class="ec">'+l+(t?'<span class="tag">— ('+t+')</span>':'')+'</div>',H=t=>'<p class="ech">'+t+'</p>',M=m1+m2,P=m1*v1+m2*v2;
@@ -710,6 +730,19 @@ function despues(raw,nums){
   if(cd){const T=CARD[cd[1]][1],B0=CARD[cd[2]][1],df=((T-B0+540)%360)-180;b=((B0+Math.sign(df)*a.v)%360+360)%360}
   else if(/debajo|abajo|bajo el eje|al sur|horario/.test(z))b=-a.v;
   return{who,u:Math.abs(v.v),b,txt:raw.slice(Math.min(v.i,a.i),Math.max(v.j,a.j+z.search(/eje ?\+?x|$/)))}}
+/* 1D: velocidad DESPUÉS del choque de un cuerpo, con su signo por la dirección */
+function despues1D(raw,nums,B){
+  const low=raw.toLowerCase(),ms=nums.filter(n=>n.u.startsWith('kg')),desde=ms[1]?ms[1].j:0,
+    c=low.slice(desde).search(/despu[eé]s|tras el choque|rebot|sale |salen /);if(c<0)return null;
+  const i0=desde+c,v=nums.find(n=>n.i>=i0&&n.u.startsWith('m/s'));if(!v)return null;
+  if(/\?|calcul|determin|hall|encuentr/.test(low.slice(i0,v.i)))return null; // esa velocidad es la pregunta, no un dato
+  const letra=raw.slice(i0,v.i).match(/\b([AB])\b/),who=letra?(letra[1]==='A'?0:1):/segund|el otro|el de \d/.test(low.slice(i0,v.i))?1:0;
+  const rd=RD();let d,dr=null;while((d=rd.exec(low)))if(d.index>=i0&&d.index<v.j+40&&(!dr||Math.abs(d.index-v.i)<Math.abs(dr.i-v.i)))dr={w:d[1],i:d.index,txt:d[0]};
+  let sign,txt;
+  if(dr){sign=CARD[dr.w][0];txt=dr.txt}
+  else if(/rebot/.test(low.slice(i0,v.j))&&B[who]){sign=-(B[who].sign||1);txt='rebota (cambia de sentido)'}
+  else{sign=1;txt=null}
+  return{who,u:sign*Math.abs(v.v),vi:v.i,txt}}
 function cuerpos(raw,nums){
   const low=raw.toLowerCase(),dirs=[],angs=[];let d;
   const rd=RD();
@@ -756,7 +789,7 @@ function analizar(){
   else if(k.dosd.length||angs.length||(k.ns.length&&k.ew.length)){tipo='Choque en 2D'+(k.ineq.length?' (quedan pegados)':k.elas.length?' (elástico)':'');
     plan=['Dibuja ejes: x = este, y = norte. Pasa cada dirección a un ángulo θ desde +x.','Descompón cada momento: pₓ = m·v·cos θ, p_y = m·v·sen θ.','Escribe una ecuación de conservación para x y otra para y.',k.ineq.length?'Como quedan pegados: Vfx = Pₓ/M, Vfy = P_y/M, |Vf| = √(Vfx²+Vfy²), θ = arctan(Vfy/Vfx).':'Despeja las incógnitas: con dos ecuaciones (x, y) puedes sacar dos.'];
     if(k.ener.length)plan.push('Te piden energía: calcula ½mv² de cada cuerpo antes y después y resta.');go='choque-2d'}
-  else if(k.ineq.length||k.elas.length||t.includes('choc')||t.includes('colisi')){
+  else if(k.ineq.length||k.elas.length||/cho[cq]|colisi|impact|rebot|golpe/.test(t)){
     const el=k.elas.length&&!k.ineq.length;tipo='Choque en 1D, '+(el?'elástico':k.ineq.length?'perfectamente inelástico (quedan juntos)':'sin decir si es elástico o si quedan pegados');
     plan=['Elige un sentido positivo. Las velocidades contrarias llevan signo −.','Conservación del momento: mA·V0A + mB·V0B = mA·VfA + mB·VfB.',el?'Elástico: agrega V0A − V0B = −(VfA − VfB) y resuelve el sistema.':k.ineq.length?'Pegados: Vf = (mA·V0A + mB·V0B)/(mA + mB).':'Busca qué más te dan: si conoces una velocidad final, despeja la otra con la ecuación del momento.'];
     if(k.pend.length)plan.push('Segunda etapa: después del choque usa energía, ½MVf² = Mgh. No uses energía durante el choque inelástico.');
@@ -766,7 +799,9 @@ function analizar(){
   const B=(go==='choque-1d'||go==='choque-2d')?cuerpos(raw,nums):[];
   const D=go==='choque-2d'&&!k.ineq.length&&B.length>=2?despues(raw,nums):null,O=D&&D.who===1?[B[1],B[0]]:B; // O: el cuerpo conocido después va primero (será A en el simulador)
   if(D)tipo='Choque en 2D (conoces cómo sale un cuerpo)';
-  const sgnAt={};if(go==='choque-1d')B.forEach(c=>{if(c.vi!==null)sgnAt[c.vi]=c.sign});
+  const D1=go==='choque-1d'&&!k.ineq.length&&!k.elas.length&&B.length>=2?despues1D(raw,nums,B):null;
+  if(D1)tipo='Choque en 1D (te dan la velocidad final de un cuerpo)';
+  const sgnAt={};if(go==='choque-1d')B.forEach(c=>{if(c.vi!==null)sgnAt[c.vi]=c.sign});if(D1)sgnAt[D1.vi]=Math.sign(D1.u)||1;
   const num=x=>f(x,4).replace(/\.?0+$/,'');
   /* Texto marcado: datos (azul), direcciones (naranja, dan el signo), palabras clave (amarillo) */
   const spans=[],add=(i,j,cls,extra='')=>{if(!spans.some(z=>i<z.j&&j>z.i))spans.push({i,j,cls,extra})};
@@ -784,6 +819,7 @@ function analizar(){
       ?'<li><b>Cuerpo '+n+':</b> m'+n+' = '+num(c.m)+' kg, V0'+n+' = <b>'+(c.reposo?'0':(c.sign<0?'−':'+')+num(c.mag))+' m/s</b> ← '+(c.reposo?'está en reposo':c.dirTxt?'dice «'+esc(c.dirTxt)+'», entonces '+(c.sign<0?'<b>negativa</b>':'positiva'):'no encontré dirección, supuse positiva')+'</li>'
       :'<li><b>Cuerpo '+n+':</b> m = '+num(c.m)+' kg, V0 = '+num(c.mag)+' m/s, <b>θ = '+f(c.ang,1).replace(/\.0$/,'')+'°</b> ← '+(c.reposo?'está en reposo':c.angTxt?'dice «'+esc(c.angTxt)+'»':'no encontré dirección, supuse 0° (este)')+'</li>';
     out+='<div><p class="label">Datos con su signo</p><p style="margin:0 0 6px">'+(go==='choque-1d'?'Convención: derecha / este / norte / arriba = <b>+</b>; izquierda / oeste / sur / abajo = <b>−</b>.':'Ángulos desde el este (+x) girando hacia el norte: este 0°, norte 90°, oeste 180°, sur 270°.')+'</p><ul style="margin:0;padding-left:20px">'+fila(B[0],'A')+fila(B[1],'B')+
+      (D1?'<li><b>Después:</b> cuerpo '+(D1.who?'B':'A')+', '+(D1.who?'VfB':'VfA')+' = <b>'+(D1.u<0?'−':'+')+num(Math.abs(D1.u))+' m/s</b> ← '+(D1.txt?'dice «'+esc(D1.txt)+'», entonces '+(D1.u<0?'<b>negativa</b>':'positiva'):'no encontré dirección, supuse positiva')+'</li>':'')+
       (D?'<li><b>Después:</b> el cuerpo '+(D.who?'B':'A')+' sale a '+num(D.u)+' m/s, <b>θ = '+num(D.b)+'°</b> ← dice «'+esc(D.txt)+'»'+(D.who?' (en el simulador lo pongo como cuerpo A)':'')+'</li>':'')+'</ul></div>';
   } else out+='<div><p class="label">Datos encontrados (ya en unidades SI)</p><div class="found">'+(nums.length?nums.map(n=>'<span>'+num(n.v)+' '+esc(n.u)+'</span>').join(''):'<span>Sin números con unidades</span>')+'</div></div>';
   out+='<div><p class="label">Plan para resolverlo</p><ol class="steps">'+plan.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ol></div>';
@@ -792,7 +828,8 @@ function analizar(){
   if(B.length>=2&&go==='choque-1d'){const[m1,m2]=[B[0].m,B[1].m],[v1,v2]=B.map(c=>c.sign*c.mag),M=m1+m2,P=m1*v1+m2*v2,s_=x=>x<0?'('+num(x)+')':num(x);
     if(k.ineq.length){const u=P/M;solH=pasos1D(m1,v1,m2,v2,0);
       if(k.ener.length){const Kb=.5*m1*v1*v1+.5*m2*v2*v2,Ka=.5*M*u*u;sol.push('K antes = '+num(Kb)+' J; K después = '+num(Ka)+' J; se pierden <b>'+num(Kb-Ka)+' J</b>')}}
-    else if(k.elas.length)solH=pasos1D(m1,v1,m2,v2,1)}
+    else if(k.elas.length)solH=pasos1D(m1,v1,m2,v2,1);
+    else if(D1)solH=pasos1Dfin(m1,v1,m2,v2,D1.who,D1.u)}
   if(B.length>=2&&go==='choque-2d'&&k.ineq.length)solH=pasos2D(B[0].m,B[0].mag,B[0].ang,B[1].m,B[1].mag,B[1].ang);
   else if(D)solH=pasos2D(O[0].m,O[0].mag,O[0].ang,O[1].m,O[1].mag,O[1].ang,D.u,D.b);
   if(sol.length||solH)out+='<details class="sol"><summary>Ver la solución con estos números (intenta tú primero)</summary>'+solH+(sol.length?'<ol class="steps">'+sol.map(x=>'<li>'+x+'</li>').join('')+'</ol>':'')+'</details>';
@@ -802,7 +839,7 @@ function analizar(){
   const ir=$('an-ir');if(ir)ir.onclick=ev=>{ev.preventDefault();goView(go);scrollTo(0,0)};
   const bt=$('an-sim');if(bt)bt.onclick=()=>{
     if(go==='choque-1d'){let[c1,c2]=B.map(c=>({m:c.m,v:c.sign*c.mag}));if(c1.v<c2.v)[c1,c2]=[c2,c1]; // el que va más a la derecha se dibuja a la izquierda para que choquen
-      LOAD['1d']({m1:c1.m,v1:c1.v,m2:c2.m,v2:c2.v,e:k.elas.length&&!k.ineq.length?1:0});goView('choque-1d')}
+      LOAD['1d']({m1:c1.m,v1:c1.v,m2:c2.m,v2:c2.v,e:D1?Math.min(1,Math.max(0,eDe(B,D1))):k.elas.length&&!k.ineq.length?1:0});goView('choque-1d')}
     else{LOAD['2d'](D?{mode:'s',m1:O[0].m,v1:O[0].mag,a1:O[0].ang,m2:O[1].m,v2:O[1].mag,a2:O[1].ang,u1:D.u,b1:D.b}:{mode:'p',m1:B[0].m,v1:B[0].mag,a1:B[0].ang,m2:B[1].m,v2:B[1].mag,a2:B[1].ang});goView('choque-2d')}
     scrollTo(0,0)};
 }
