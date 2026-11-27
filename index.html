@@ -1,0 +1,851 @@
+<title>Laboratorio de choques y equilibrio</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: cuaderno de laboratorio en papel milimetrado; pestañas por tema, cada una = ejercicio guiado arriba + simulador abajo */
+:root{
+  --bg:#f3f5f1;--paper:#ffffff;--ink:#18212c;--muted:#5a6470;--line:#d6dbd3;--grid:#e6eae2;
+  --c1:#2353c4;--c1s:#e3eafb;--c2:#c94f26;--c2s:#fbe7de;--mom:#6a4bbd;--en:#b87d0c;
+  --ok:#1f7f55;--oks:#dff3e9;--bad:#bf3434;--bads:#fbe4e4;--mark:#fff1b3;--markd:#7a5d00;--dato:#e3eafb;
+  --display:"Space Grotesk",system-ui,sans-serif;--body:"Inter",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#10151b;--paper:#171f28;--ink:#e5e9ee;--muted:#9aa5b2;--line:#2a3441;--grid:#18212b;
+  --c1:#729bff;--c1s:#1c2a48;--c2:#ff8a5c;--c2s:#43251a;--mom:#a68cff;--en:#e8b443;
+  --ok:#52c890;--oks:#15362a;--bad:#ff7474;--bads:#421c1c;--mark:#4a3d0e;--markd:#ffe28a;--dato:#1c2a48;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#10151b;--paper:#171f28;--ink:#e5e9ee;--muted:#9aa5b2;--line:#2a3441;--grid:#18212b;
+  --c1:#729bff;--c1s:#1c2a48;--c2:#ff8a5c;--c2s:#43251a;--mom:#a68cff;--en:#e8b443;
+  --ok:#52c890;--oks:#15362a;--bad:#ff7474;--bads:#421c1c;--mark:#4a3d0e;--markd:#ffe28a;--dato:#1c2a48;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.6;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px}
+.wrap{max-width:980px;margin:0 auto}
+header{padding-block:28px 12px}
+h1{font-family:var(--display);font-size:clamp(26px,5vw,38px);line-height:1.1;margin:0 0 6px;text-wrap:balance;letter-spacing:-.01em}
+h2{font-family:var(--display);font-size:20px;margin:0 0 8px;text-wrap:balance}
+h3{font-family:var(--display);font-size:16px;margin:0 0 6px}
+.sub{color:var(--muted);margin:0;max-width:62ch}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:10px;display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:18px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+nav a{font-family:var(--display);font-weight:500;text-decoration:none;color:var(--muted);padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--paper);font-size:14px}
+nav a[aria-current="page"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+nav a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,mark:focus-visible{outline:2px solid var(--c1);outline-offset:2px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:18px}
+.stack{display:flex;flex-direction:column;gap:16px}
+.idea{border-left:4px solid var(--mom);border-radius:0;background:var(--paper);padding:12px 16px;border-top:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.idea p{margin:0 0 6px}.idea p:last-child{margin:0}
+.formula{font-family:var(--mono);font-size:14px;background:var(--bg);border-radius:6px;padding:2px 8px;display:inline-block}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{font:500 13px var(--body);border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:8px;padding:8px 12px;cursor:pointer;text-align:left}
+.chip small{display:block;color:var(--muted);font-weight:400;font-size:11.5px}
+.chip[aria-pressed="true"]{border-color:var(--c1);background:var(--c1s)}
+.label{font:600 11.5px var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+.enun{font-size:16px;line-height:1.85;margin:0}
+mark{background:var(--mark);color:var(--markd);padding:1px 3px;border-radius:4px;cursor:help}
+mark.dato{background:var(--dato);color:var(--c1)}
+mark.dir{background:var(--c2s);color:var(--c2)}
+mark small{font-weight:600}
+[hidden]{display:none!important}
+.ec p,.eq p{margin:6px 0}
+.ec{text-align:center;font-family:'Times New Roman',Times,serif;font-size:17px;margin:10px 0;overflow-x:auto}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 3px;line-height:1.25}
+.fr>span:first-child{border-bottom:1.3px solid currentColor;padding:0 4px}
+.fr>span:last-child{padding:0 4px}
+.rt{border-top:1.3px solid currentColor;padding:0 3px 0 2px}
+.ec .tag{font-family:inherit;color:var(--muted);font-size:15px;margin-left:10px}
+.ech{font-weight:600;margin:16px 0 4px}
+.vs i{font-family:'Times New Roman',Times,serif}
+.vs sub{font-size:72%}
+.sol{background:var(--bg);border-radius:8px;padding:10px 14px}
+.sol summary{cursor:pointer;font-weight:500}
+.sol .steps{margin-top:10px}
+.tip{min-height:44px;margin-top:10px;font-size:14px;padding:10px 12px;border-radius:8px;background:var(--bg);color:var(--muted)}
+.tip b{color:var(--ink)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.read>div{min-width:0}
+.read ul{margin:0;padding-left:18px}
+.steps{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px}
+.steps li{padding-left:4px}
+.steps li.hid{display:none}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button.b{font:500 14px var(--body);padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
+button.b:hover{border-color:var(--muted)}
+button.p{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.chk{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.chk label,.fields label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+input[type=number],textarea{font:15px var(--mono);padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+textarea{font-family:var(--body);min-height:130px;resize:vertical}
+.res{font-size:13px;margin-top:2px;min-height:18px}
+.good{color:var(--ok)}.badc{color:var(--bad)}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.slide{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+.slide input{flex:1;min-width:140px;accent-color:var(--c1)}
+.slide b{font:500 14px var(--mono);color:var(--ink);min-width:64px;text-align:right}
+.eq{font:14.5px/1.7 var(--body);background:var(--bg);border-radius:8px;padding:12px 14px;overflow-x:auto}
+.eq b{color:var(--ink)}
+.pill{display:inline-block;font:500 12.5px var(--body);padding:4px 10px;border-radius:999px;background:var(--c1s);color:var(--c1)}
+.pill.warn{background:var(--bads);color:var(--bad)}
+.bars{display:grid;grid-template-columns:minmax(0,130px) minmax(0,1fr) minmax(0,110px);gap:6px 10px;align-items:center;font-size:13px;color:var(--muted)}
+.bar{height:12px;border-radius:3px;transition:width .3s}
+.svgbox{overflow-x:auto;background:var(--bg);border-radius:8px}
+svg text{font-family:var(--body);font-size:12px;fill:var(--muted)}
+svg .strong{fill:var(--ink);font-weight:600;font-size:13px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+.legend span::before{content:"";display:inline-block;width:12px;height:3px;margin-right:6px;vertical-align:middle;background:var(--k)}
+.view[hidden]{display:none!important}
+.found{display:flex;flex-wrap:wrap;gap:6px}
+.found span{font:13px var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:3px 8px}
+footer{color:var(--muted);font-size:12.5px;margin-top:28px}
+@media (prefers-reduced-motion:reduce){.bar{transition:none}}
+/* celular: pestañas en una fila deslizable, menos relleno y dibujos que caben enteros con letra más grande */
+@media (max-width:600px){
+  body{padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px))}
+  header{padding-block:18px 8px}
+  nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-bottom:12px}
+  nav::-webkit-scrollbar{display:none}
+  nav a{white-space:nowrap;font-size:13px;padding:6px 11px}
+  .card{padding:12px}
+  .svgbox svg{min-width:0!important}
+  .svgbox svg text{font-size:24px}
+  .ec{font-size:15px}
+  .legend{font-size:12px;gap:8px}
+}
+</style>
+
+<div class="wrap">
+<header>
+  <h1>Laboratorio de choques y equilibrio</h1>
+  <p class="sub">Elige un ejercicio, aprende a leer el enunciado, resuélvelo paso a paso y compruébalo en el simulador. Lo que está resaltado en el texto se puede tocar para ver qué significa.</p>
+</header>
+<nav aria-label="Temas">
+  <a href="#choque-1d">Choques 1D</a>
+  <a href="#choque-2d">Choques 2D</a>
+  <a href="#equilibrio">Equilibrio</a>
+  <a href="#analizar">Analizar mi enunciado</a>
+</nav>
+
+<!-- ============ 1D ============ -->
+<section class="view stack" id="v-choque-1d">
+  <div class="idea">
+    <p><b>La idea:</b> en todo choque el momento total se conserva: <span class="formula">mA·V0A + mB·V0B = mA·VfA + mB·VfB</span></p>
+    <p>Lo que cambia es la energía. Si <b>quedan pegados</b>, la velocidad final es una sola: <span class="formula">Vf = (mA·V0A + mB·V0B)/(mA+mB)</span>. Si es <b>elástico</b>, sumas una segunda ecuación: <span class="formula">V0A − V0B = −(VfA − VfB)</span>.</p>
+    <p>Elige un sentido como positivo. Todo lo que va al revés lleva signo menos.</p>
+  </div>
+  <div><p class="label">Ejercicios</p><div class="chips" id="list-1d"></div></div>
+  <div class="card stack" id="ex-1d"></div>
+  <div class="card stack">
+    <h2>Simulador 1D</h2>
+    <div class="fields">
+      <label><span>mA (kg)</span><input type="number" id="s1-m1" step="any" min="0" value="70"></label>
+      <label><span>V0A (m/s)</span><input type="number" id="s1-v1" step="any" value="2"></label>
+      <label><span>mB (kg)</span><input type="number" id="s1-m2" step="any" min="0" value="65"></label>
+      <label><span>V0B (m/s)</span><input type="number" id="s1-v2" step="any" value="-2.5"></label>
+    </div>
+    <div class="slide"><span>Pegados (e = 0)</span><input type="range" id="s1-e" min="0" max="1" step="0.05" value="0" aria-label="Coeficiente de restitución"><span>Elástico (e = 1)</span><b id="s1-eo"></b></div>
+    <div class="row"><button class="b p" id="s1-play">Reproducir choque</button><span class="pill" id="s1-tipo"></span></div>
+    <div class="svgbox"><svg viewBox="0 0 680 160" width="100%" style="min-width:520px;display:block" role="img" aria-label="Animación de dos bloques en un riel">
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+      <line x1="0" y1="126" x2="680" y2="126" stroke="var(--muted)" stroke-width="1"/>
+      <text x="670" y="148" text-anchor="end">+ positivo hacia la derecha →</text>
+      <rect id="s1-b1" y="86" height="40" rx="4" fill="var(--c1s)" stroke="var(--c1)" stroke-width="1.5"/>
+      <rect id="s1-b2" y="86" height="40" rx="4" fill="var(--c2s)" stroke="var(--c2)" stroke-width="1.5"/>
+      <text id="s1-t1" class="strong" y="110" text-anchor="middle">A</text>
+      <text id="s1-t2" class="strong" y="110" text-anchor="middle">B</text>
+      <line id="s1-a1" y1="66" y2="66" stroke="var(--c1)" stroke-width="2.5" marker-end="url(#ar)"/>
+      <line id="s1-a2" y1="66" y2="66" stroke="var(--c2)" stroke-width="2.5" marker-end="url(#ar)"/>
+      <text id="s1-l1" y="50" text-anchor="middle"></text><text id="s1-l2" y="50" text-anchor="middle"></text>
+      <text id="s1-st" x="12" y="22"></text>
+    </svg></div>
+    <div class="bars">
+      <span>Momento antes</span><div class="bar" id="s1-pb" style="background:var(--mom)"></div><span id="s1-pbv"></span>
+      <span>Momento después</span><div class="bar" id="s1-pa" style="background:var(--mom)"></div><span id="s1-pav"></span>
+      <span>Energía K antes</span><div class="bar" id="s1-kb" style="background:var(--en)"></div><span id="s1-kbv"></span>
+      <span>Energía K después</span><div class="bar" id="s1-ka" style="background:var(--en)"></div><span id="s1-kav"></span>
+    </div>
+    <div class="eq" id="s1-eq"></div>
+  </div>
+</section>
+
+<!-- ============ 2D ============ -->
+<section class="view stack" id="v-choque-2d" hidden>
+  <div class="idea">
+    <p><b>La idea:</b> el momento es una flecha. Se conserva <b>por separado en x y en y</b>:</p>
+    <p><span class="formula">Σpₓ antes = Σpₓ después</span>   <span class="formula">Σp_y antes = Σp_y después</span></p>
+    <p>Para cada velocidad: <span class="formula">vₓ = v·cos θ</span>, <span class="formula">v_y = v·sen θ</span>, con θ medido desde el este (+x) girando hacia el norte. Ejemplo: «24° al este del norte» es θ = 90° − 24° = 66°.</p>
+  </div>
+  <div><p class="label">Ejercicios</p><div class="chips" id="list-2d"></div></div>
+  <div class="card stack" id="ex-2d"></div>
+  <div class="card stack">
+    <h2>Simulador 2D</h2>
+    <div class="row" role="group" aria-label="Tipo de choque 2D">
+      <button class="chip" id="s2-mp" aria-pressed="true">Quedan pegados</button>
+      <button class="chip" id="s2-ms" aria-pressed="false">Sé cómo sale el cuerpo A</button>
+    </div>
+    <div class="fields">
+      <label><span>mA (kg)</span><input type="number" id="s2-m1" step="any" min="0" value="110"></label>
+      <label><span>V0A (m/s)</span><input type="number" id="s2-v1" step="any" min="0" value="8.8"></label>
+      <label><span>θA (°)</span><input type="number" id="s2-a1" step="any" value="90"></label>
+      <label><span>mB (kg)</span><input type="number" id="s2-m2" step="any" min="0" value="85"></label>
+      <label><span>V0B (m/s)</span><input type="number" id="s2-v2" step="any" min="0" value="7.2"></label>
+      <label><span>θB (°)</span><input type="number" id="s2-a2" step="any" value="0"></label>
+    </div>
+    <div class="fields" id="s2-after" hidden>
+      <label><span>VfA después (m/s)</span><input type="number" id="s2-u1" step="any" min="0" value="6"></label>
+      <label><span>θfA después (°)</span><input type="number" id="s2-b1" step="any" value="37"></label>
+    </div>
+    <p class="label" style="margin:6px 0 0">1. Así se ve el choque (visto desde arriba)</p>
+    <div class="row"><button class="b p" id="s2-play">Reproducir choque</button><span class="pill" id="s2-st"></span></div>
+    <div class="svgbox"><svg viewBox="0 0 680 340" width="100%" style="min-width:420px;display:block" role="img" aria-label="Animación del choque en 2D visto desde arriba">
+      <g stroke="var(--line)" stroke-width="1"><line x1="620" y1="22" x2="620" y2="78"/><line x1="592" y1="50" x2="648" y2="50"/></g>
+      <g font-size="12" text-anchor="middle" fill="var(--muted)"><text x="620" y="16">N</text><text x="620" y="92">S</text><text x="658" y="54">E</text><text x="582" y="54">O</text></g>
+      <line id="s2-inA" stroke="var(--c1)" stroke-width="2" stroke-dasharray="3 6" opacity=".7" marker-end="url(#ar2)"/>
+      <line id="s2-inB" stroke="var(--c2)" stroke-width="2" stroke-dasharray="3 6" opacity=".7" marker-end="url(#ar2)"/>
+      <line id="s2-outA" stroke="var(--c1)" stroke-width="2" stroke-dasharray="8 5" marker-end="url(#ar2)"/>
+      <line id="s2-outB" stroke="var(--c2)" stroke-width="2" stroke-dasharray="8 5" marker-end="url(#ar2)"/>
+      <circle cx="340" cy="170" r="4" fill="var(--muted)"/><text id="s2-pc" x="348" y="186" font-size="12" fill="var(--muted)">punto de choque</text>
+      <circle id="s2-bA" fill="var(--c1s)" stroke="var(--c1)" stroke-width="2"/><text id="s2-tA" class="strong" text-anchor="middle" dominant-baseline="central">A</text>
+      <circle id="s2-bB" fill="var(--c2s)" stroke="var(--c2)" stroke-width="2"/><text id="s2-tB" class="strong" text-anchor="middle" dominant-baseline="central">B</text>
+      <text id="s2-lA" font-size="13" fill="var(--c1)"></text><text id="s2-lB" font-size="13" fill="var(--c2)"></text>
+      <text id="s2-lO1" font-size="13" class="strong"></text><text id="s2-lO2" font-size="13" fill="var(--c2)"></text>
+    </svg></div>
+    <p style="margin:0;font-size:13px;color:var(--muted)">Punteado fino = por dónde venían. Flecha punteada = hacia dónde salen. El largo de cada trazo es proporcional a la rapidez y el tamaño de la bola, a la masa.</p>
+    <p class="label" style="margin:14px 0 0">2. Las flechas del momento (p = m·v) se suman como vectores</p>
+    <div class="svgbox"><svg viewBox="0 0 680 400" width="100%" style="min-width:420px;display:block" role="img" aria-label="Suma vectorial de momentos">
+      <defs><marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+      <line x1="40" y1="200" x2="640" y2="200" stroke="var(--line)" stroke-width="1"/>
+      <line x1="340" y1="20" x2="340" y2="380" stroke="var(--line)" stroke-width="1"/>
+      <text id="s2-axx" x="636" y="192" text-anchor="end">x (este)</text><text id="s2-axy" x="332" y="32" text-anchor="end">y (norte)</text>
+      <line id="s2-px" stroke="var(--mom)" stroke-width="1" stroke-dasharray="4 4"/>
+      <line id="s2-py" stroke="var(--mom)" stroke-width="1" stroke-dasharray="4 4"/>
+      <line id="s2-q1" stroke="var(--c1)" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#ar2)"/>
+      <line id="s2-q2" stroke="var(--c2)" stroke-width="1.5" stroke-dasharray="2 5" opacity=".55" marker-end="url(#ar2)"/>
+      <line id="s2-q2o" stroke="var(--c2)" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#ar2)"/>
+      <line id="s2-p2" stroke="var(--c2)" stroke-width="1.5" stroke-dasharray="2 5" opacity=".55" marker-end="url(#ar2)"/>
+      <line id="s2-p1" stroke="var(--c1)" stroke-width="3" marker-end="url(#ar2)"/>
+      <line id="s2-p2o" stroke="var(--c2)" stroke-width="3" marker-end="url(#ar2)"/>
+      <line id="s2-pt" stroke="var(--mom)" stroke-width="3.5" marker-end="url(#ar2)"/>
+      <line id="s2-cx" stroke="var(--mom)" stroke-width="6" opacity=".25" stroke-linecap="round"/>
+      <path id="s2-arc" fill="none" stroke="var(--en)" stroke-width="2"/><text id="s2-tarc" font-size="13" fill="var(--en)"></text>
+      <text id="s2-tcx" font-size="12.5" fill="var(--mom)"></text><text id="s2-tcy" font-size="12.5" fill="var(--mom)"></text>
+      <text id="s2-lq1" font-size="12.5" fill="var(--c1)"></text><text id="s2-lq2" font-size="12.5" fill="var(--c2)"></text>
+      <text id="s2-lt1" fill="var(--c1)"></text><text id="s2-lt2" fill="var(--c2)"></text><text id="s2-ltt" class="strong"></text>
+    </svg></div>
+    <div class="legend">
+      <span style="--k:var(--c1)">pA antes</span><span style="--k:var(--c2)">pB antes</span><span style="--k:var(--c2);opacity:.6">punteado claro = copia de pB puesta en la punta de pA, para sumar</span><span style="--k:var(--mom)">p total</span><span id="s2-leg2" hidden style="--k:var(--muted)">Punteadas = momentos después</span>
+    </div>
+    <p id="s2-why" style="margin:0;font-size:14px;padding:10px 12px;border-radius:8px;background:var(--bg)"></p>
+    <div class="eq" id="s2-eq"></div>
+  </div>
+</section>
+
+<!-- ============ EQUILIBRIO ============ -->
+<section class="view stack" id="v-equilibrio" hidden>
+  <div class="idea">
+    <p><b>La idea:</b> un cuerpo en equilibrio no se traslada ni gira. Dos condiciones:</p>
+    <p><span class="formula">ΣF = 0</span> (lo que empuja hacia arriba = lo que jala hacia abajo)   <span class="formula">Στ = 0</span> respecto a <i>cualquier</i> punto</p>
+    <p>Torque = fuerza × distancia al punto (brazo). El truco: <b>toma torques respecto al punto donde hay una fuerza que no conoces</b>. Su brazo vale cero y desaparece de la ecuación. El peso de una tabla uniforme actúa en su centro.</p>
+  </div>
+  <div><p class="label">Ejercicios</p><div class="chips" id="list-eq"></div></div>
+  <div class="card stack" id="ex-eq"></div>
+  <div class="card stack">
+    <h2>Simulador de tabla en equilibrio</h2>
+    <div class="fields">
+      <label><span>Largo L (m)</span><input type="number" id="s3-L" step="any" min="0.1" value="3"></label>
+      <label><span>Peso de la tabla W (N)</span><input type="number" id="s3-W" step="any" min="0" value="160"></label>
+      <label><span>Peso de la carga P (N)</span><input type="number" id="s3-P" step="any" min="0" value="0"></label>
+    </div>
+    <div class="slide"><span style="min-width:110px">Posición carga</span><input type="range" id="s3-x" min="0" max="1" step="any" value="0.5" aria-label="Posición de la carga"><b id="s3-xo"></b></div>
+    <div class="slide"><span style="min-width:110px">Apoyo A</span><input type="range" id="s3-a" min="0" max="1" step="any" value="0" aria-label="Posición del apoyo A"><b id="s3-ao"></b></div>
+    <div class="slide"><span style="min-width:110px">Apoyo B</span><input type="range" id="s3-b" min="0" max="1" step="any" value="0.8" aria-label="Posición del apoyo B"><b id="s3-bo"></b></div>
+    <div class="svgbox"><svg viewBox="0 0 680 300" width="100%" style="min-width:460px;display:block" role="img" aria-label="Diagrama de cuerpo libre de la tabla">
+      <defs><marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+      <rect x="80" y="140" width="520" height="14" rx="3" fill="var(--line)" stroke="var(--muted)" stroke-width="1"/>
+      <polygon id="s3-sa" fill="var(--oks)" stroke="var(--ok)"/><polygon id="s3-sb" fill="var(--oks)" stroke="var(--ok)"/>
+      <rect id="s3-box" y="112" width="34" height="28" rx="3" fill="var(--c2s)" stroke="var(--c2)"/>
+      <line id="s3-fW" stroke="var(--muted)" stroke-width="2.5" marker-end="url(#ar3)"/>
+      <line id="s3-fP" stroke="var(--c2)" stroke-width="2.5" marker-end="url(#ar3)"/>
+      <line id="s3-fA" stroke-width="2.5" marker-end="url(#ar3)"/>
+      <line id="s3-fB" stroke-width="2.5" marker-end="url(#ar3)"/>
+      <text id="s3-tW" text-anchor="middle"></text><text id="s3-tP" text-anchor="middle"></text>
+      <text id="s3-tA" class="strong" text-anchor="middle"></text><text id="s3-tB" class="strong" text-anchor="middle"></text>
+      <text x="80" y="128" text-anchor="middle">0</text><text id="s3-tL" x="600" y="128" text-anchor="middle"></text>
+    </svg></div>
+    <div class="legend"><span style="--k:var(--muted)">Peso de la tabla (en el centro)</span><span style="--k:var(--c2)">Carga</span><span style="--k:var(--ok)">Reacción hacia arriba</span><span style="--k:var(--bad)">Reacción hacia abajo</span></div>
+    <div class="eq" id="s3-eq"></div>
+  </div>
+</section>
+
+<!-- ============ ANALIZAR ============ -->
+<section class="view stack" id="v-analizar" hidden>
+  <div class="idea">
+    <p><b>Pega aquí el enunciado de cualquier ejercicio</b>, del libro o de tu profe. La página busca las palabras clave, saca los datos con sus unidades, te dice qué tipo de problema es y te da un plan para resolverlo.</p>
+    <p>Es una ayuda automática por palabras clave: revisa siempre que el tipo y los signos tengan sentido.</p>
+  </div>
+  <div class="card stack">
+    <label for="an-txt" class="label" style="margin:0">Enunciado</label>
+    <textarea id="an-txt">Un camión de 3000 kg que va hacia el este a 12 m/s choca contra un auto de 1000 kg que estaba detenido. Los dos vehículos quedan enganchados. ¿Con qué velocidad se mueven justo después? ¿Cuánta energía cinética se pierde?</textarea>
+    <div class="row"><button class="b p" id="an-go">Analizar</button>
+      <span id="an-foto" hidden><label class="b" for="an-cam" tabindex="0">📷 Tomar foto</label><input type="file" id="an-cam" accept="image/*" capture="environment" hidden>
+      <label class="b" for="an-img" tabindex="0">🖼️ Subir imagen</label><input type="file" id="an-img" accept="image/*" hidden></span>
+      <button class="b" id="an-stop" hidden>Detener</button><span class="res badc" id="an-err"></span></div>
+    <p id="an-fmsg" style="margin:0;font-size:13px;color:var(--muted)"></p>
+  </div>
+  <div class="card stack" id="an-out"></div>
+</section>
+
+<footer>Ejercicios redactados a partir de los libros de Sears-Zemansky (Física Universitaria, vol. 1, cap. 8 y 11) y Serway (Física, vol. 1, cap. 9 y 12). Para practicar con tu grupo de estudio.</footer>
+</div>
+
+<script>
+const $=i=>document.getElementById(i);
+const f=(x,n=2)=>{const v=Math.abs(x)<5e-10?0:x;return v.toFixed(n)};
+const sg=x=>x<0?'('+f(x)+')':f(x);
+/* Desarrollo 1D estilo cuaderno: Ec. 1 (momento), Ec. 2 (elástico/restitución), sustitución */
+function pasos1D(m1,v1,m2,v2,e){
+  const n=x=>String(+(Math.abs(x)<5e-10?0:x).toFixed(4)).replace('-','−'),p_=x=>x<0?'('+n(x)+')':n(x),pm=x=>x<0?'− '+n(-x):'+ '+n(x),
+    E=(l,t)=>'<div class="ec">'+l+(t?'<span class="tag">— ('+t+')</span>':'')+'</div>',H=t=>'<p class="ech">'+t+'</p>',M=m1+m2,P=m1*v1+m2*v2;
+  let h=H('Ecuación 1: Conservación del momento')+E('mA·V0A + mB·V0B = mA·VfA + mB·VfB')+
+    E(n(m1)+'·'+p_(v1)+' + '+n(m2)+'·'+p_(v2)+' = '+n(m1)+'·VfA + '+n(m2)+'·VfB');
+  if(e==0){const u=P/M;
+    return h+'<p>Quedan pegados, así que salen con la misma velocidad: VfA = VfB = Vf</p>'+E(n(P)+' = ('+n(m1)+' + '+n(m2)+')·Vf')+E(n(P)+' = '+n(M)+'·Vf')+
+      E('Vf = '+FR(n(P),n(M))+' = <b>'+n(u)+' m/s</b>')+'<p>'+(u<0?'El signo − significa que el conjunto se mueve hacia la izquierda.':u>0?'El signo + significa que el conjunto se mueve hacia la derecha.':'El conjunto queda detenido.')+'</p>'}
+  const d=e*(v1-v2),u1=(P-m2*d)/M,u2=u1+d;
+  h+=E(n(P)+' = '+n(m1)+'·VfA + '+n(m2)+'·VfB','Ec. 1');
+  h+=H(e==1?'Ecuación 2: Condición de choque elástico (velocidades relativas)':'Ecuación 2: Coeficiente de restitución (e = '+n(e)+')');
+  h+=e==1?'<p>En lugar de usar las energías cinéticas al cuadrado, usamos la ecuación lineal equivalente para choques elásticos en 1D:</p>'+E('V0A − V0B = −(VfA − VfB)')
+         :E(n(e)+'·(V0A − V0B) = −(VfA − VfB)');
+  h+='<p>Sustituimos las velocidades iniciales (cuidado con los signos negativos):</p>'+
+    E((e==1?'':n(e)+'·(')+n(v1)+' − '+p_(v2)+(e==1?'':')')+' = −VfA + VfB')+E(n(d)+' = VfB − VfA')+
+    '<p>Despejamos VfB para sustituirla en la Ecuación 1:</p>'+E('VfB = VfA '+pm(d),'Ec. 2');
+  h+=H('Resolución del sistema (sustitución)')+'<p>Sustituimos la Ec. 2 dentro de la Ec. 1 para hallar VfA:</p>'+
+    E(n(P)+' = '+n(m1)+'·VfA + '+n(m2)+'·(VfA '+pm(d)+')')+
+    E(n(P)+' = '+n(m1)+'·VfA + '+n(m2)+'·VfA '+pm(m2*d))+
+    E(n(P)+' '+pm(-m2*d)+' = '+n(M)+'·VfA')+E(n(P-m2*d)+' = '+n(M)+'·VfA')+
+    E('VfA = '+FR(n(P-m2*d),n(M))+' = <b>'+n(u1)+' m/s</b>')+
+    '<p>Con la Ec. 2 sacamos VfB:</p>'+E('VfB = '+n(u1)+' '+pm(d)+' = <b>'+n(u2)+' m/s</b>')+
+    '<p>Signo + = derecha, signo − = izquierda.</p>';
+  return h}
+/* fracción apilada y raíz con barra, para que se lea como en el cuaderno */
+const FR=(a,b)=>'<span class="fr"><span>'+a+'</span><span>'+b+'</span></span>',RT=x=>'√<span class="rt">'+x+'</span>';
+function pasos2D(m1,v1,a1,m2,v2,a2,u1,b1){
+  const r=Math.PI/180,n=x=>{let t=String(+(Math.abs(x)<5e-10?0:x).toFixed(3));const[i,d]=t.replace('-','').split('.');
+      const g=Math.abs(x)>=10000?i.replace(/\B(?=(\d{3})+(?!\d))/g,' '):i;return(x<0&&+t!==0?'−':'')+g+(d?'.'+d:'')},
+    p_=x=>x<0?'('+n(x)+')':n(x),pm=x=>x<0?'− '+n(-x):'+ '+n(x),
+    E=(l,t)=>'<div class="ec">'+l+(t?'<span class="tag">— ('+t+')</span>':'')+'</div>',H=t=>'<p class="ech">'+t+'</p>',
+    C=a=>Math.cos(a*r),S=a=>Math.sin(a*r),M=m1+m2,pegados=u1==null,
+    ax=v1*C(a1),ay=v1*S(a1),bx=v2*C(a2),by=v2*S(a2),Px=m1*ax+m2*bx,Py=m1*ay+m2*by,
+    /* término m·v con unidades; si la componente es 0, solo 0 */
+    T=(m,v)=>Math.abs(v)<5e-10?'0':'('+n(m)+' kg)('+n(v)+' m/s)',KG=x=>'('+n(x)+' kg)',U=' kg·m/s';
+  const dir=(V,vx,vy,paso)=>{const mag=Math.hypot(vx,vy);let a=Math.atan2(vy,vx)/r;if(a<0)a+=360;
+    let h=H(paso+'. Magnitud y ángulo final')+'<p>Reconstruimos el vector velocidad final con Pitágoras y tangente inversa:</p>'+
+      E(V+' = '+RT(V+'x² + '+V+'y²')+' = '+RT('('+n(vx)+')² + ('+n(vy)+')²')+' = '+RT(n(vx*vx)+' + '+n(vy*vy))+' = '+RT(n(vx*vx+vy*vy))+' ≈ <b>'+n(mag)+' m/s</b>');
+    if(Math.abs(vx)<5e-10)h+='<p>'+V+'x = 0, así que apunta justo hacia '+(vy>=0?'el norte (90°)':'el sur (270°)')+'.</p>';
+    else{const t=Math.atan(vy/vx)/r;h+=E('θ = arctan('+FR(V+'y',V+'x')+') = arctan('+FR(n(vy),n(vx))+') = arctan('+n(vy/vx)+') ≈ <b>'+n(+t.toFixed(1))+'°</b>');
+      if(vx<0)h+='<p>Ojo: '+V+'x es negativa (apunta al oeste) y la calculadora no lo sabe. Sumamos 180°: θ = '+n(+t.toFixed(1))+'° + 180° = <b>'+n(+a.toFixed(1))+'°</b> ('+dirTxt(a)+').</p>';
+      else if(vy<0)h+='<p>El signo − significa que va <b>por debajo del eje +x</b> (hacia el sur). Si lo mides desde el este girando hacia el norte, es '+n(+a.toFixed(1))+'°.</p>'}
+    const neg=vx>0&&vy<0;
+    return h+'<p><b>Respuesta:</b> '+n(mag)+' m/s a '+(neg?n(+(Math.atan(vy/vx)/r).toFixed(1))+'°, es decir, '+n(+(-Math.atan(vy/vx)/r).toFixed(1))+'° por debajo del eje +x':n(+a.toFixed(1))+'° medido desde el este ('+dirTxt(a)+')')+'.</p>'};
+  let h=H('1. Componentes de las velocidades iniciales')+'<p>Los ángulos se miden desde el este (+x) girando hacia el norte. La componente x usa coseno y la y usa seno.</p>'+
+    E('V0Ax = '+n(v1)+'·cos '+n(a1)+'° = '+n(ax)+' m/s')+E('V0Ay = '+n(v1)+'·sen '+n(a1)+'° = '+n(ay)+' m/s')+
+    E('V0Bx = '+n(v2)+'·cos '+n(a2)+'° = '+n(bx)+' m/s')+E('V0By = '+n(v2)+'·sen '+n(a2)+'° = '+n(by)+' m/s');
+  const K0=.5*m1*v1*v1+.5*m2*v2*v2,eng=Kf=>H('Energía')+E('K antes = ½·mA·V0A² + ½·mB·V0B² = '+n(K0)+' J')+E('K después = '+n(Kf)+' J')+
+    '<p>'+(Kf>K0*1.0001?'La energía aumenta: con estos datos el choque no es físico.':'Se pierden '+n(K0-Kf)+' J ('+n(K0>0?(K0-Kf)/K0*100:0)+'%). En 2D también la energía solo se conserva si el choque es elástico.')+'</p>';
+  if(pegados){const vx=Px/M,vy=Py/M;
+    h+=H('2. Conservación del momento por ejes')+'<p>Quedan pegados: salen juntos con una sola velocidad Vf. El momento se conserva por separado en cada eje.</p>';
+    const eje=(c,a,b,P,v)=>'<p class="ech" style="font-weight:500">○ eje '+c+': (Σp'+c+'0 = Σp'+c+'f)</p>'+E('mA·V0A'+c+' + mB·V0B'+c+' = (mA + mB)·Vf'+c)+
+      E(T(m1,a)+' + '+T(m2,b)+' = '+KG(M)+'·Vf'+c)+E(n(P)+U+' = '+KG(M)+'·Vf'+c+' ⟹ Vf'+c+' = '+FR(n(P),n(M))+' = <b>'+n(v)+' m/s</b>','Ec. '+c);
+    h+=eje('x',ax,bx,Px,vx)+eje('y',ay,by,Py,vy);
+    return h+dir('Vf',vx,vy,3)+eng(.5*M*(vx*vx+vy*vy))}
+  const ux=u1*C(b1),uy=u1*S(b1),wx=(Px-m1*ux)/m2,wy=(Py-m1*uy)/m2;
+  h+=H('2. Componentes de la velocidad final conocida (cuerpo A)')+E('VfAx = '+n(u1)+'·cos '+n(b1)+'° = '+n(ux)+' m/s')+E('VfAy = '+n(u1)+'·sen '+n(b1)+'° = '+n(uy)+' m/s');
+  h+=H('3. Conservación del momento por ejes');
+  const eje=(c,a,b,P,u,w)=>'<p class="ech" style="font-weight:500">○ eje '+c+': (Σp'+c+'0 = Σp'+c+'f)</p>'+E('mA·V0A'+c+' + mB·V0B'+c+' = mA·VfA'+c+' + mB·VfB'+c)+
+    E(T(m1,a)+' + '+T(m2,b)+' = '+T(m1,u)+' + '+KG(m2)+'·VfB'+c)+E(n(P)+U+' '+pm(-m1*u)+U+' = '+KG(m2)+'·VfB'+c)+
+    E('VfB'+c+' = '+FR(n(P-m1*u),n(m2))+' = <b>'+n(w)+' m/s</b>','Ec. '+c);
+  h+=eje('x',ax,bx,Px,ux,wx)+eje('y',ay,by,Py,uy,wy);
+  return h+dir('VfB',wx,wy,4)+eng(.5*m1*u1*u1+.5*m2*(wx*wx+wy*wy))}
+/* Muestra V0A, VfB, mA, θfA... como v con subíndice (vA0, vBf) en toda la página */
+const TK=/(?<![A-Za-z0-9])(?:V[0f][AB][xy]?|Vf[xy]?|m[AB]|θf?[AB]|K[0f][AB]|pf?[AB]|p[xy][0f])(?![A-Za-z0-9])/g;
+function subs(root){
+  const L=[];if(root.nodeType===3)L.push(root);else if(root.nodeType===1){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);while(w.nextNode())L.push(w.currentNode)}
+  L.forEach(t=>{const par=t.parentNode;TK.lastIndex=0;if(!par||par.closest('script,style,textarea,.vs')||!TK.test(t.data))return;
+    const svg=par.closest('svg'),fr=document.createDocumentFragment();let i=0;
+    t.data.replace(TK,(m,o)=>{fr.append(t.data.slice(i,o));i=o+m.length;
+      const b=m[0]==='V'?'v':m[0],r=m.slice(1).replace(/^([0f])([AB])([xy]?)$/,'$2$1$3');
+      if(svg){const q=document.createElementNS(svg.namespaceURI,'tspan');q.setAttribute('baseline-shift','sub');q.setAttribute('font-size','70%');q.textContent=r;fr.append(b,q)}
+      else{const sp=document.createElement('span');sp.className='vs';sp.innerHTML='<i>'+b+'</i><sub>'+r+'</sub>';fr.append(sp)}});
+    fr.append(t.data.slice(i));t.replaceWith(fr)})}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- Ejercicios ---------- */
+const EX={
+'1d':[
+{t:'Patinadores que quedan agarrados',src:'Sears 8.34',
+ txt:'Dos patinadores se deslizan sobre hielo [[sin fricción|Clave: sin fuerza externa horizontal, el momento total se conserva.]]. Uno, de [[70.0 kg|Dato: mA = 70.0 kg]], va [[hacia la derecha|Clave: este sentido lo tomamos como positivo.]] a [[2.00 m/s|Dato: V0A = +2.00 m/s]]; el otro, de [[65.0 kg|Dato: mB = 65.0 kg]], va [[hacia la izquierda|Clave: sentido contrario, su velocidad lleva signo menos.]] a [[2.50 m/s|Dato: V0B = −2.50 m/s]]. Chocan y [[quedan agarrados|Clave: se mueven juntos al final. Choque perfectamente inelástico (e = 0): una sola velocidad final.]]. ¿Con qué velocidad, magnitud y dirección, se mueven justo después?',
+ datos:['mA = 70.0 kg, V0A = +2.00 m/s','mB = 65.0 kg, V0B = −2.50 m/s'],pide:'La velocidad común Vf (con su dirección).',
+ tipo:'1D perfectamente inelástico. Solo se conserva el momento.',
+ pasos:['Elige derecha = positivo. Entonces V0B = −2.50 m/s.','Conservación del momento: mA·V0A + mB·V0B = (mA + mB)·Vf.','Sustituye: 70(2.00) + 65(−2.50) = 135·Vf → 140 − 162.5 = 135·Vf.','Vf = −22.5 / 135 = −0.167 m/s. El signo menos significa: hacia la izquierda, a 0.167 m/s.'],
+ resp:[{l:'Vf (m/s, con signo)',v:-0.16667}],sim:{m1:70,v1:2,m2:65,v2:-2.5,e:0}},
+{t:'Deslizadores en riel de aire',src:'Sears 8.42',
+ txt:'En un riel de aire horizontal [[sin fricción|Clave: el momento se conserva.]], un deslizador de [[0.150 kg|Dato: mA]] va a la derecha a [[0.80 m/s|Dato: V0A = +0.80 m/s]] y choca [[de frente|Clave: todo pasa en una línea, es 1D.]] con otro de [[0.300 kg|Dato: mB]] que va a la izquierda a [[2.20 m/s|Dato: V0B = −2.20 m/s]]. El choque es [[elástico|Clave: además del momento, se conserva la energía cinética. Usa la ecuación de velocidad relativa.]]. Encuentra la velocidad final de cada deslizador.',
+ datos:['mA = 0.150 kg, V0A = +0.80 m/s','mB = 0.300 kg, V0B = −2.20 m/s'],pide:'VfA y VfB, cada una con dirección.',
+ tipo:'1D elástico: dos incógnitas, dos ecuaciones (momento y velocidad relativa).',
+ pasos:['Derecha = +. Momento: 0.150(0.80) + 0.300(−2.20) = 0.150·VfA + 0.300·VfB → −0.54 = 0.150·VfA + 0.300·VfB.','Elástico ⇒ V0A − V0B = −(VfA − VfB) → 0.80 − (−2.20) = 3.00 = VfB − VfA. Despeja VfB = VfA + 3.00.','Sustituye en el momento: −0.54 = 0.150·VfA + 0.300(VfA + 3.00) → −0.54 = 0.450·VfA + 0.90.','VfA = −1.44/0.450 = −3.20 m/s (izquierda) y VfB = −3.20 + 3.00 = −0.20 m/s (izquierda).'],
+ resp:[{l:'VfA (m/s)',v:-3.2},{l:'VfB (m/s)',v:-0.2}],sim:{m1:0.15,v1:0.8,m2:0.3,v2:-2.2,e:1}},
+{t:'El pez que se come a otro',src:'Sears 8.29',
+ txt:'Un pez de [[15.0 kg|Dato: mA]] nada a [[1.10 m/s|Dato: V0A = +1.10 m/s]] y se traga a un pez de [[4.50 kg|Dato: mB]] que estaba [[quieto|Dato: V0B = 0]]. [[Desprecia el arrastre del agua|Clave: no hay fuerzas externas en la dirección del movimiento. El momento se conserva.]]. a) ¿Qué rapidez tiene el pez grande justo después de [[comerse|Clave: después van juntos. Perfectamente inelástico.]] al pequeño? b) ¿Cuánta [[energía mecánica se disipó|Clave: calcula K antes y K después y réstalas.]]?',
+ datos:['mA = 15.0 kg, V0A = 1.10 m/s','mB = 4.50 kg, V0B = 0'],pide:'a) Vf  b) K antes − K después',
+ tipo:'1D perfectamente inelástico + cálculo de energía perdida.',
+ pasos:['Momento: 15.0(1.10) + 4.50(0) = (19.5)·Vf → Vf = 16.5/19.5 = 0.846 m/s.','K antes = ½(15.0)(1.10)² = 9.08 J (el pez pequeño no se mueve).','K después = ½(19.5)(0.846)² = 6.98 J.','Energía disipada = 9.08 − 6.98 = 2.09 J. Se va en deformación, calor, etc.'],
+ resp:[{l:'Vf (m/s)',v:0.84615},{l:'Energía disipada (J)',v:2.094}],sim:{m1:15,v1:1.1,m2:4.5,v2:0,e:0}},
+{t:'Auto contra camión',src:'Sears 8.32',
+ txt:'Un auto de [[1050 kg|Dato: masa del auto]] va [[hacia el oeste|Clave: si tomas este = +, la velocidad del auto es negativa.]] a [[15.0 m/s|Dato: v_auto = −15.0 m/s]] y choca con un camión de [[6320 kg|Dato: masa del camión]] que va [[hacia el este|Clave: positivo.]] a [[10.0 m/s|Dato: v_camión = +10.0 m/s]]. [[Quedan pegados|Clave: perfectamente inelástico.]]. a) ¿Qué velocidad tienen justo después? b) ¿Qué rapidez debería llevar el camión para que [[los dos queden detenidos|Clave: momento total final = 0, entonces el momento inicial también debe ser 0.]]?',
+ datos:['Camión (cuerpo A, a la izquierda): 6320 kg, +10.0 m/s','Auto (cuerpo B): 1050 kg, −15.0 m/s'],pide:'a) Vf  b) v_camión para que Vf = 0',
+ tipo:'1D perfectamente inelástico, con una pregunta inversa.',
+ pasos:['Este = +. Momento: 6320(10.0) + 1050(−15.0) = 7370·Vf → 63 200 − 15 750 = 47 450.','Vf = 47 450 / 7370 = +6.44 m/s, hacia el este.','b) Para que queden quietos el momento total debe ser cero: 6320·v_c − 1050(15.0) = 0.','v_c = 15 750 / 6320 = 2.49 m/s.'],
+ resp:[{l:'Vf (m/s)',v:6.438},{l:'v camión para detenerse (m/s)',v:2.492}],sim:{m1:6320,v1:10,m2:1050,v2:-15,e:0}},
+{t:'Dos canicas en hielo',src:'Sears 8.43',
+ txt:'Una canica de [[10.0 g|Dato: 0.0100 kg. ¡Pasa los gramos a kilogramos!]] se desliza [[a la izquierda|Clave: signo negativo.]] a [[0.400 m/s|Dato: v = −0.400 m/s]] y tiene un choque [[elástico de frente|Clave: 1D y se conserva la energía.]] con una canica de [[30.0 g|Dato: 0.0300 kg]] que va [[a la derecha|Clave: signo positivo.]] a [[0.200 m/s|Dato: v = +0.200 m/s]]. Encuentra la velocidad de cada canica después del choque.',
+ datos:['Cuerpo A = canica de 30 g (está a la izquierda): 0.0300 kg, +0.200 m/s','Cuerpo B = canica de 10 g: 0.0100 kg, −0.400 m/s'],pide:'Velocidad final de cada canica.',
+ tipo:'1D elástico. Ojo: el cuerpo que va a la derecha tiene que estar a la izquierda para que choquen.',
+ pasos:['Momento: 0.030(0.200) + 0.010(−0.400) = 0.030·VfA + 0.010·VfB → 0.0020 = 0.030·VfA + 0.010·VfB.','Elástico: V0A − V0B = −(VfA − VfB) → 0.200 − (−0.400) = 0.600 = VfB − VfA → VfB = VfA + 0.600.','0.0020 = 0.040·VfA + 0.0060 → VfA = −0.100 m/s.','Canica de 30 g: 0.100 m/s a la izquierda. Canica de 10 g: VfB = 0.500 m/s a la derecha.'],
+ resp:[{l:'Canica 30 g (m/s)',v:-0.1},{l:'Canica 10 g (m/s)',v:0.5}],sim:{m1:0.03,v1:0.2,m2:0.01,v2:-0.4,e:1}},
+{t:'Neutrón contra deuterón',src:'Sears 8.45',
+ txt:'En un reactor, un neutrón (masa [[1 u|Dato: mA = 1. Solo importan las proporciones de masa.]]) choca [[elásticamente de frente|Clave: 1D elástico.]] con un deuterón de masa [[2 u|Dato: mB = 2]] [[en reposo|Dato: V0B = 0]]. a) ¿Qué fracción de su rapidez original conserva el neutrón? b) ¿Qué [[fracción de su energía cinética|Clave: K es proporcional a v², así que la fracción es (fracción de rapidez)².]]?',
+ datos:['mA = 1 u, V0A = v (usa 1)','mB = 2 u, V0B = 0'],pide:'|VfA|/V0A y KfA/K0A',
+ tipo:'1D elástico con blanco en reposo: VfA = (mA − mB)/(mA + mB)·V0A',
+ pasos:['Con el blanco quieto: VfA = (mA − mB)/(mA + mB)·V0A = (1 − 2)/3·V0A = −V0A/3.','El neutrón rebota y conserva 1/3 de su rapidez.','La energía va con v²: KfA/K0A = (1/3)² = 1/9 ≈ 0.111.'],
+ resp:[{l:'Fracción de rapidez',v:0.3333},{l:'Fracción de energía',v:0.1111}],sim:{m1:1,v1:1,m2:2,v2:0,e:1}},
+{t:'Péndulo balístico (choque + energía)',src:'Sears 8.39',
+ txt:'Una bala de [[12.0 g|Dato: 0.0120 kg]] se dispara a [[380 m/s|Dato: V0A]] contra un bloque colgante de [[6.00 kg|Dato: mB, en reposo]]. La bala [[se incrusta|Clave: quedan juntos. Perfectamente inelástico.]] y el bloque [[sube|Clave: segunda etapa. Después del choque ya no hay choque: la energía cinética se convierte en potencial, ½MVf² = Mgh.]]. ¿Qué altura vertical sube el bloque?',
+ datos:['mA = 0.0120 kg, V0A = 380 m/s','mB = 6.00 kg, V0B = 0'],pide:'La altura h que sube el péndulo.',
+ tipo:'Dos etapas: 1) choque inelástico (momento), 2) subida (conservación de energía). No mezcles: en el choque NO se conserva la energía.',
+ pasos:['Choque: 0.0120(380) = (6.012)·Vf → Vf = 4.56/6.012 = 0.758 m/s.','Subida: ½·M·Vf² = M·g·h ⇒ h = Vf²/(2g).','h = (0.758)²/(2·9.8) = 0.0294 m ≈ 2.94 cm.'],
+ resp:[{l:'h (m)',v:0.02935}],sim:{m1:0.012,v1:380,m2:6,v2:0,e:0}}
+],
+'2d':[
+{t:'Tacleada en el lodo',src:'Sears 8.33',
+ txt:'En un campo lodoso, un jugador de [[110 kg|Dato: mA]] que resbala [[hacia el norte|Clave: dirección +y, θA = 90°.]] a [[8.8 m/s|Dato: V0A]] taclea a otro de [[85 kg|Dato: mB]] que va [[hacia el este|Clave: dirección +x, θB = 0°.]] a [[7.2 m/s|Dato: V0B]]. [[Se mueven juntos|Clave: perfectamente inelástico. Una sola velocidad final, en 2D.]] después del choque. ¿Con qué velocidad (magnitud y dirección) se mueven?',
+ datos:['mA = 110 kg, V0A = 8.8 m/s, θA = 90°','mB = 85 kg, V0B = 7.2 m/s, θB = 0°'],pide:'|Vf| y su ángulo.',
+ tipo:'2D perfectamente inelástico: conserva pₓ y p_y por separado.',
+ pasos:['Eje x: solo el de 85 kg se mueve en x → 85(7.2) = 612 = 195·Vfx → Vfx = 3.14 m/s.','Eje y: solo el de 110 kg → 110(8.8) = 968 = 195·Vfy → Vfy = 4.96 m/s.','|Vf| = √(3.14² + 4.96²) = 5.87 m/s.','θ = arctan(4.96/3.14) = 57.7° al norte del este.'],
+ resp:[{l:'|Vf| (m/s)',v:5.873},{l:'Ángulo desde el este (°)',v:57.7}],sim:{mode:'p',m1:110,v1:8.8,a1:90,m2:85,v2:7.2,a2:0}},
+{t:'Choque en el cruce (problema inverso)',src:'Sears 8.37',
+ txt:'Un auto de [[950 kg|Dato: mA]] va [[al este|Clave: θA = 0°.]] y una camioneta de [[1900 kg|Dato: mB]] va [[al norte|Clave: θB = 90°.]]. Chocan en el cruce y [[quedan pegados|Clave: inelástico.]], deslizándose a [[16.0 m/s|Dato: Vf]] en dirección [[24.0° al este del norte|Clave: el ángulo se mide desde el norte. Desde el eje x sería 90° − 24° = 66°.]]. ¿Qué rapidez tenía cada vehículo antes? Desprecia la fricción.',
+ datos:['mA = 950 kg (este), mB = 1900 kg (norte)','Vf = 16.0 m/s a 24° al este del norte'],pide:'V0A y V0B antes del choque. Aquí la incógnita está al principio.',
+ tipo:'2D inelástico inverso: conoces el final y buscas el inicio. Las mismas ecuaciones, despejadas al revés.',
+ pasos:['Momento total final: M·Vf = 2850 × 16.0 = 45 600 kg·m/s.','Componente x (este): 45 600·sen 24° = 18 550. Ojo: con el ángulo desde el norte, la parte este usa seno.','Componente y (norte): 45 600·cos 24° = 41 660.','En x solo aportaba el auto: V0A = 18 550/950 = 19.5 m/s. En y solo la camioneta: V0B = 41 660/1900 = 21.9 m/s.','Compruébalo: carga el simulador y verás 16.0 m/s a 66° desde el este.'],
+ resp:[{l:'v auto (m/s)',v:19.52},{l:'v camioneta (m/s)',v:21.92}],sim:{mode:'p',m1:950,v1:19.52,a1:0,m2:1900,v2:21.92,a2:90}},
+{t:'Plastilina que se pega',src:'Ejercicio de práctica',
+ txt:'Una bola de plastilina de [[0.200 kg|Dato: mA]] va [[hacia el este|Clave: θA = 0°.]] a [[5.00 m/s|Dato: V0A]]. Otra de [[0.300 kg|Dato: mB]] va a [[4.00 m/s|Dato: V0B]] en dirección [[30° al oeste del norte|Clave: desde el norte giras 30° hacia el oeste. Desde +x: 90° + 30° = 120°.]]. Chocan y [[se pegan|Clave: inelástico.]]. Encuentra la velocidad final.',
+ datos:['mA = 0.200 kg, 5.00 m/s, θA = 0°','mB = 0.300 kg, 4.00 m/s, θB = 120°'],pide:'|Vf| y dirección.',
+ tipo:'2D inelástico con una velocidad en diagonal: hay que descomponer.',
+ pasos:['pA = 0.200·5.00 = 1.00 kg·m/s en x. pB = 0.300·4.00 = 1.20 kg·m/s a 120°.','pBₓ = 1.20·cos120° = −0.60. pB_y = 1.20·sen120° = 1.04.','Pₓ = 1.00 − 0.60 = 0.40; P_y = 1.04. Divide entre M = 0.500 kg: Vfx = 0.80, Vfy = 2.08 m/s.','|Vf| = √(0.80² + 2.08²) = 2.23 m/s; θ = arctan(2.08/0.80) = 69.0° desde el este (21° al este del norte).'],
+ resp:[{l:'|Vf| (m/s)',v:2.227},{l:'Ángulo desde el este (°)',v:68.95}],sim:{mode:'p',m1:0.2,v1:5,a1:0,m2:0.3,v2:4,a2:120}},
+{t:'Samuel y Abigail en el estanque',src:'Sears 8.40',
+ txt:'Sobre un estanque helado [[sin fricción|Clave: el momento se conserva.]], Samuel ([[80.0 kg|Dato: mA]]) se desliza [[hacia el este|Clave: θA = 0°, rapidez desconocida.]] y Abigail ([[50.0 kg|Dato: mB]]) [[hacia el norte|Clave: θB = 90°, rapidez desconocida.]]. Chocan. Después, Samuel sale a [[6.00 m/s|Dato: VfA]] a [[37.0° al norte del este|Clave: θfA = 37°.]] y Abigail a [[9.00 m/s|Dato: VfB]] a [[23.0° al sur del este|Clave: por debajo del eje x: θfB = −23°.]]. a) ¿Qué rapidez tenía cada uno antes? b) ¿Cuánto [[disminuyó la energía cinética|Clave: K antes − K después.]]?',
+ datos:['mA = 80.0 kg → 6.00 m/s a 37°','mB = 50.0 kg → 9.00 m/s a −23°'],pide:'V0A, V0B antes y la energía perdida.',
+ tipo:'2D que NO quedan pegados. Dos ecuaciones (x, y) y dos incógnitas.',
+ pasos:['Eje x: 80.0·V0A = 80.0(6.00 cos37°) + 50.0(9.00 cos23°) = 383.4 + 414.2 = 797.6 → V0A = 9.97 m/s.','Eje y: 50.0·V0B = 80.0(6.00 sen37°) + 50.0(−9.00 sen23°) = 288.9 − 175.8 = 113.0 → V0B = 2.26 m/s.','K antes = ½(80)(9.97²) + ½(50)(2.26²) = 3976 + 128 = 4104 J.','K después = ½(80)(6²) + ½(50)(9²) = 1440 + 2025 = 3465 J. Disminuye ≈ 639 J.','En el simulador elige «Sé cómo sale el cuerpo A»: verás que Abigail sale a 9.00 m/s y −23°.'],
+ resp:[{l:'v Samuel (m/s)',v:9.970},{l:'v Abigail (m/s)',v:2.261},{l:'K perdida (J)',v:639}],sim:{mode:'s',m1:80,v1:9.970,a1:0,m2:50,v2:2.261,a2:90,u1:6,b1:37}}
+],
+'eq':[
+{t:'Dos personas cargan una tabla',src:'Sears 11.6',
+ txt:'Dos personas cargan una tabla [[uniforme|Clave: su peso actúa en el centro, a L/2.]] y [[horizontal|Clave: equilibrio, ΣF = 0 y Στ = 0.]] de [[3.00 m|Dato: L]] que pesa [[160 N|Dato: W]]. Una persona empuja hacia arriba con [[60 N|Dato: N_A = 60 N]] en [[un extremo|Clave: pon ese extremo en x = 0. Ahí es buen pivote.]]. ¿En qué punto sostiene la tabla la otra persona?',
+ datos:['L = 3.00 m, W = 160 N en x = 1.50 m','N_A = 60 N en x = 0'],pide:'La posición d de la segunda persona.',
+ tipo:'Equilibrio de una barra: primero fuerzas, luego torques.',
+ pasos:['ΣF = 0: 60 + N_B − 160 = 0 → N_B = 100 N.','Torques respecto al extremo de los 60 N (su brazo es 0): N_B·d − 160·(1.50) = 0.','100·d = 240 → d = 2.40 m desde el extremo donde empuja la primera persona.','En el simulador mueve el apoyo B hasta que N_A marque 60 N.'],
+ resp:[{l:'d (m)',v:2.4}],sim:{L:3,W:160,P:0,x:1.5,a:0,b:2.4}},
+{t:'Motor sobre una tabla ligera',src:'Sears 11.7a',
+ txt:'Dos personas cargan un motor sobre una tabla [[ligera|Clave: tabla de peso despreciable, W = 0.]] de [[2.00 m|Dato: L]]. Una levanta un extremo con [[400 N|Dato: N_A]] y la otra el extremo opuesto con [[600 N|Dato: N_B]]. ¿Cuánto pesa el motor y [[dónde está su centro de gravedad|Clave: posición del peso P. Se saca con torques.]]?',
+ datos:['L = 2.00 m, W = 0','N_A = 400 N en x = 0, N_B = 600 N en x = 2.00 m'],pide:'P y su posición x.',
+ tipo:'Equilibrio inverso: conoces las reacciones y buscas la carga.',
+ pasos:['ΣF = 0: 400 + 600 − P = 0 → P = 1000 N.','Torques respecto a A: 600·(2.00) − 1000·x = 0.','x = 1200/1000 = 1.20 m desde el extremo de 400 N. Tiene sentido: está más cerca de quien hace más fuerza.'],
+ resp:[{l:'P (N)',v:1000},{l:'x desde el extremo de 400 N (m)',v:1.2}],sim:{L:2,W:0,P:1000,x:1.2,a:0,b:2}},
+{t:'Barra colgada de cables con límite',src:'Sears 11.9',
+ txt:'Una barra [[uniforme|Clave: peso en el centro.]] de [[1.50 m|Dato: L]] y [[350 N|Dato: W]] cuelga horizontal de dos cables verticales en sus extremos. El cable A aguanta [[máximo 500 N|Dato: T_A ≤ 500 N]] y el B [[máximo 400 N|Dato: T_B ≤ 400 N]]. a) ¿Cuál es el [[mayor peso|Clave: el máximo se logra cuando los dos cables están justo en su límite.]] que puedes colgar sin romper ninguno? b) ¿Dónde lo pones?',
+ datos:['L = 1.50 m, W = 350 N en 0.75 m','T_A = 500 N (x = 0), T_B = 400 N (x = 1.50 m)'],pide:'P máximo y su posición x.',
+ tipo:'Equilibrio con condición límite. Los cables hacen el papel de apoyos (fuerzas hacia arriba).',
+ pasos:['ΣF = 0 con ambos cables al límite: 500 + 400 = 350 + P → P = 550 N.','Torques respecto a A: 400·(1.50) − 350·(0.75) − 550·x = 0.','600 − 262.5 = 550·x → x = 0.614 m desde A.'],
+ resp:[{l:'P máximo (N)',v:550},{l:'x desde A (m)',v:0.6136}],sim:{L:1.5,W:350,P:550,x:0.6136,a:0,b:1.5}},
+{t:'Trampolín',src:'Sears 11.11',
+ txt:'Un trampolín de [[3.00 m|Dato: L]] está [[fijo en un extremo|Clave: el extremo fijo puede jalar hacia abajo. Es el apoyo A en x = 0.]] y descansa sobre un apoyo a [[1.00 m|Dato: apoyo B en x = 1.00 m]] de ese extremo. Una clavadista de [[500 N|Dato: P]] está en [[el extremo libre|Dato: x = 3.00 m]]. El trampolín es [[uniforme y pesa 280 N|Dato: W = 280 N en x = 1.50 m]]. Calcula la fuerza en el apoyo y en el extremo fijo.',
+ datos:['L = 3.00 m, W = 280 N en 1.50 m','P = 500 N en 3.00 m; A en 0, B en 1.00 m'],pide:'N_B (apoyo) y N_A (extremo fijo, con su sentido).',
+ tipo:'Equilibrio donde una reacción sale negativa: ese soporte jala hacia abajo.',
+ pasos:['Torques respecto al extremo fijo A: N_B·(1.00) − 280·(1.50) − 500·(3.00) = 0.','N_B = 420 + 1500 = 1920 N hacia arriba.','ΣF = 0: N_A + 1920 − 280 − 500 = 0 → N_A = −1140 N.','El signo menos dice que el extremo fijo jala hacia abajo con 1140 N. Por eso tiene que estar atornillado.'],
+ resp:[{l:'Fuerza en el apoyo (N)',v:1920},{l:'Extremo fijo (N, con signo)',v:-1140}],sim:{L:3,W:280,P:500,x:3,a:0,b:1}},
+{t:'Niño caminando sobre una viga',src:'Sears 11.12',
+ txt:'Una viga [[uniforme|Clave: peso en el centro, x = 4.50 m.]] de [[9.00 m|Dato: L]] pesa [[300 N|Dato: W]] y descansa [[simétricamente|Clave: los apoyos quedan a la misma distancia del centro: en 2.00 m y 7.00 m.]] sobre dos apoyos [[separados 5.00 m|Dato: B − A = 5.00 m]]. Un niño de [[600 N|Dato: P]] camina hacia la derecha. ¿Hasta qué distancia [[más allá de B|Clave: cuando la viga está a punto de voltearse, A deja de tocarla: N_A = 0.]] puede llegar sin que la viga se incline?',
+ datos:['L = 9.00 m, W = 300 N en 4.50 m','A en 2.00 m, B en 7.00 m, P = 600 N'],pide:'Distancia d después de B donde N_A = 0.',
+ tipo:'Equilibrio a punto de voltearse: la condición es que una reacción vale cero.',
+ pasos:['A punto de voltearse: N_A = 0 y la viga gira sobre B.','Torques respecto a B: el peso de la viga está 2.50 m a la izquierda y el niño d a la derecha: 300·(2.50) = 600·d.','d = 750/600 = 1.25 m después de B (x = 8.25 m).','En el simulador arrastra la carga hacia la derecha y mira cuándo N_A pasa de verde a rojo.'],
+ resp:[{l:'d después de B (m)',v:1.25}],sim:{L:9,W:300,P:600,x:8.25,a:2,b:7}}
+]};
+
+/* ---------- Ejercicio guiado ---------- */
+function renderList(k){
+  const box=$('list-'+k);box.innerHTML='';
+  EX[k].forEach((e,i)=>{const b=document.createElement('button');b.className='chip';b.id='chip-'+k+'-'+i;
+    b.innerHTML=esc(e.t)+'<small>'+esc(e.src)+'</small>';b.onclick=()=>showEx(k,i);box.appendChild(b)});
+}
+function markup(t){return esc(t).replace(/\[\[(.+?)\|(.+?)\]\]/g,(_,a,b)=>'<mark tabindex="0" class="'+(b.startsWith('Dato')?'dato':'')+'" data-tip="'+b+'">'+a+'</mark>')}
+function showEx(k,i){
+  const e=EX[k][i];EX[k].forEach((_,j)=>$('chip-'+k+'-'+j).setAttribute('aria-pressed',j===i));
+  const id='ex-'+k,box=$(id),q=e.sim||{},
+    dev=k==='1d'&&(q.e===0||q.e===1)?pasos1D(q.m1,q.v1,q.m2,q.v2,q.e):k==='2d'&&q.mode==='p'&&!/8\.37/.test(e.src)?pasos2D(q.m1,q.v1,q.a1,q.m2,q.v2,q.a2):'';
+  box.innerHTML=
+  '<div><p class="label">'+esc(e.src)+'</p><h2>'+esc(e.t)+'</h2></div>'+
+  '<div><p class="label">Enunciado</p><p class="enun">'+markup(e.txt)+'</p><div class="tip" id="'+id+'-tip">Toca lo resaltado. <mark style="cursor:default">Amarillo</mark> = palabra clave, <mark class="dato" style="cursor:default">azul</mark> = dato.</div></div>'+
+  '<div><p class="label">Cómo leerlo</p><div class="read">'+
+   '<div><h3>Datos</h3><ul>'+e.datos.map(d=>'<li>'+esc(d)+'</li>').join('')+'</ul></div>'+
+   '<div><h3>Qué me piden</h3><p style="margin:0">'+esc(e.pide)+'</p></div>'+
+   '<div><h3>Tipo de problema</h3><p style="margin:0">'+esc(e.tipo)+'</p></div></div></div>'+
+  '<div><p class="label">Resuélvelo tú primero</p><div class="chk">'+e.resp.map((r,j)=>
+   '<label><span>'+esc(r.l)+'</span><input type="number" step="any" id="'+id+'-r'+j+'"><span class="res" id="'+id+'-o'+j+'"></span></label>').join('')+'</div>'+
+   '<div class="row" style="margin-top:10px"><button class="b p" id="'+id+'-chk">Comprobar</button><button class="b" id="'+id+'-nx">Ver siguiente paso</button><button class="b" id="'+id+'-all">Ver toda la solución</button><button class="b" id="'+id+'-sim">Cargar en el simulador ↓</button></div></div>'+
+  '<ol class="steps" id="'+id+'-st">'+e.pasos.map(p=>'<li class="hid">'+esc(p)+'</li>').join('')+'</ol>'+
+  (dev?'<div class="sol" id="'+id+'-dev" hidden><p class="label">Desarrollo completo con ecuaciones</p>'+dev+'</div>':'');
+  box.querySelectorAll('mark[data-tip]').forEach(m=>{const s=()=>{$(id+'-tip').innerHTML='<b>'+esc(m.textContent)+'</b> → '+esc(m.dataset.tip)};m.onclick=s;m.onfocus=s;m.onmouseenter=s});
+  const lis=[...box.querySelectorAll('#'+id+'-st li')];
+  $(id+'-nx').onclick=()=>{const h=lis.find(l=>l.classList.contains('hid'));if(h)h.classList.remove('hid');if(!lis.some(l=>l.classList.contains('hid'))){$(id+'-nx').textContent='No hay más pasos';if(dev)$(id+'-dev').hidden=false}};
+  $(id+'-all').onclick=()=>{lis.forEach(l=>l.classList.remove('hid'));if(dev)$(id+'-dev').hidden=false};
+  $(id+'-chk').onclick=()=>e.resp.forEach((r,j)=>{const inp=$(id+'-r'+j),o=$(id+'-o'+j);
+    if(inp.value.trim()===''){o.className='res badc';o.textContent='Escribe un número primero';return}
+    const u=parseFloat(inp.value),ok=Math.abs(u-r.v)<=Math.max(Math.abs(r.v)*0.02,0.005);
+    o.className='res '+(ok?'good':'badc');
+    o.textContent=ok?'Correcto':(Math.abs(Math.abs(u)-Math.abs(r.v))<=Math.abs(r.v)*0.02?'El número está bien, revisa el signo o la dirección':'Todavía no. Pide el siguiente paso.')});
+  e.resp.forEach((_,j)=>$(id+'-r'+j).addEventListener('input',()=>{$(id+'-o'+j).textContent=''}));
+  $(id+'-sim').onclick=()=>{LOAD[k](e.sim);box.nextElementSibling.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})};
+  LOAD[k](e.sim,true);
+}
+
+/* ---------- Simulador 1D ---------- */
+let S1,raf1;
+function s1calc(){const m1=+$('s1-m1').value,v1=+$('s1-v1').value,m2=+$('s1-m2').value,v2=+$('s1-v2').value,e=+$('s1-e').value,M=m1+m2,P=m1*v1+m2*v2;
+  const u1=(P+m2*e*(v2-v1))/M,u2=(P+m1*e*(v1-v2))/M;
+  return{m1,v1,m2,v2,e,u1,u2,P,Pa:m1*u1+m2*u2,Kb:.5*m1*v1*v1+.5*m2*v2*v2,Ka:.5*m1*u1*u1+.5*m2*u2*u2,ok:m1>0&&m2>0,hit:v1>v2}}
+function s1upd(){
+  S1=s1calc();const{m1,v1,m2,v2,e,u1,u2,P,Pa,Kb,Ka}=S1;$('s1-eo').textContent='e = '+f(e);
+  const t=$('s1-tipo');t.classList.toggle('warn',!S1.ok||!S1.hit);
+  t.textContent=!S1.ok?'Las masas deben ser mayores que 0':!S1.hit?'No chocan: el cuerpo A no alcanza al B (necesitas V0A > V0B)':e==1?'Elástico: se conservan p y K':e==0?'Perfectamente inelástico: quedan pegados':'Inelástico: se conserva p, se pierde parte de K';
+  if(!S1.ok){$('s1-eq').textContent='';return}
+  const mp=Math.max(Math.abs(P),Math.abs(Pa),1e-12),mk=Math.max(Kb,1e-12);
+  $('s1-pb').style.width=Math.abs(P)/mp*100+'%';$('s1-pa').style.width=Math.abs(Pa)/mp*100+'%';$('s1-kb').style.width='100%';$('s1-ka').style.width=(S1.hit?Ka:Kb)/mk*100+'%';
+  $('s1-pbv').textContent=f(P,3)+' kg·m/s';$('s1-pav').textContent=f(S1.hit?Pa:P,3)+' kg·m/s';$('s1-kbv').textContent=f(Kb,3)+' J';$('s1-kav').textContent=f(S1.hit?Ka:Kb,3)+' J';
+  let h='<b>1) El momento se conserva</b><br>mA·V0A + mB·V0B = '+f(m1,3)+'·'+sg(v1)+' + '+f(m2,3)+'·'+sg(v2)+' = '+f(P,3)+' kg·m/s<br>';
+  if(!S1.hit)h+='Con estas velocidades no hay choque.';
+  else{ h=pasos1D(m1,v1,m2,v2,e);
+   h+='<p class="ech">Energía</p>K antes = '+f(Kb,3)+' J, K después = '+f(Ka,3)+' J'+(Kb>0?' → se pierde '+f(Kb-Ka,3)+' J ('+f((Kb-Ka)/Kb*100,1)+'%)':'')}
+  $('s1-eq').innerHTML=h;s1draw(0);
+}
+function s1geo(){const{m1,m2,v1,v2,u1,u2}=S1,mx=Math.max(m1,m2),w1=30+50*m1/mx,w2=30+50*m2/mx,vm=Math.max(Math.abs(v1),Math.abs(v2),Math.abs(u1),Math.abs(u2),1e-9),s=110/vm,T=1.2;
+  return{w1,w2,s,T,c1:340-w1/2-v1*s*T,c2:340+w2/2-v2*s*T}}
+function s1draw(t){if(!S1.ok)return;const{v1,v2,u1,u2}=S1,G=s1geo();let x1,x2,a,b,st;
+  if(!S1.hit){x1=220;x2=460;a=v1;b=v2;st=''}
+  else if(t<G.T){x1=G.c1+v1*G.s*t;x2=G.c2+v2*G.s*t;a=v1;b=v2;st='Antes del choque'}
+  else{x1=340-G.w1/2+u1*G.s*(t-G.T);x2=340+G.w2/2+u2*G.s*(t-G.T);a=u1;b=u2;st='Después del choque'}
+  $('s1-b1').setAttribute('x',x1-G.w1/2);$('s1-b1').setAttribute('width',G.w1);$('s1-t1').setAttribute('x',x1);
+  $('s1-b2').setAttribute('x',x2-G.w2/2);$('s1-b2').setAttribute('width',G.w2);$('s1-t2').setAttribute('x',x2);
+  const ar=(id,l,x,v)=>{const L=v*G.s*.45;$(id).setAttribute('x1',x);$(id).setAttribute('x2',x+L);$(id).style.opacity=Math.abs(L)<3?0:1;$(l).setAttribute('x',x);$(l).textContent=f(v)+' m/s'};
+  ar('s1-a1','s1-l1',x1,a);ar('s1-a2','s1-l2',x2,b);$('s1-l2').style.display=S1.hit&&S1.e==0&&t>=G.T?'none':''; /* pegados: una sola etiqueta */$('s1-st').textContent=st}
+function s1play(){cancelAnimationFrame(raf1);if(!S1.ok||!S1.hit){s1draw(0);return}
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){s1draw(2.2);return}
+  const t0=performance.now(),go=n=>{const t=(n-t0)/1000;s1draw(t);if(t<2.6)raf1=requestAnimationFrame(go)};raf1=requestAnimationFrame(go)}
+['s1-m1','s1-v1','s1-m2','s1-v2','s1-e'].forEach(i=>$(i).addEventListener('input',s1upd));$('s1-play').onclick=s1play;
+
+/* ---------- Simulador 2D ---------- */
+let mode2='p';
+function setMode2(m){mode2=m;$('s2-mp').setAttribute('aria-pressed',m==='p');$('s2-ms').setAttribute('aria-pressed',m==='s');$('s2-after').hidden=m!=='s';$('s2-leg2').hidden=m!=='s';s2upd()}
+$('s2-play').onclick=s2play;
+$('s2-mp').onclick=()=>setMode2('p');$('s2-ms').onclick=()=>setMode2('s');
+let G2=null,raf2=0;
+/* separa etiquetas que se montan: la que va después baja hasta quedar libre */
+function sepLabels(ids){const boxes=[];ids.forEach(id=>{const e=$(id);if(!e.textContent)return;let b=e.getBBox();if(!b.width)return;
+  /* que no se salga por los bordes del dibujo (en celular la letra es más grande) */
+  const vb=e.ownerSVGElement.viewBox.baseVal,dx=Math.min(0,vb.width-4-(b.x+b.width))+Math.max(0,4-b.x);
+  if(dx){e.setAttribute('x',+e.getAttribute('x')+dx);b=e.getBBox()}
+  for(let k=0;k<8;k++){const o=boxes.find(o=>b.x<o.x+o.width&&o.x<b.x+b.width&&b.y<o.y+o.height&&o.y<b.y+b.height);if(!o)break;
+    e.setAttribute('y',+e.getAttribute('y')+(o.y+o.height-b.y)+3);b=e.getBBox()}boxes.push(b)})}
+const ptS=(id,x,y,t)=>{const e=$(id);e.setAttribute('x',Math.min(Math.max(x,8),672));e.setAttribute('y',Math.min(Math.max(y,16),332));e.textContent=t};
+function s2scene(t){const g=G2;if(!g)return;
+  const P=(v,k)=>[340+v[0]*k*g.s,170-v[1]*k*g.s],bf=t<0,join=!bf&&g.peg,a=P(bf?g.vA:g.uA,t),b=P(bf?g.vB:g.uB,t);
+  const put=(c,tx,p,r)=>{$(c).setAttribute('cx',p[0]);$(c).setAttribute('cy',p[1]);$(c).setAttribute('r',r);$(tx).setAttribute('x',p[0]);$(tx).setAttribute('y',p[1])};
+  put('s2-bA','s2-tA',a,join?g.rM:g.rA);put('s2-bB','s2-tB',b,g.rB);
+  $('s2-bB').style.display=$('s2-tB').style.display=join?'none':'';$('s2-tA').textContent=join?'A+B':'A';
+  $('s2-st').textContent=t<=-1?'Pulsa «Reproducir choque»':bf?'Antes del choque: cada uno en su dirección':g.peg?'Después: salen pegados, juntos':'Después del choque'}
+function s2play(){cancelAnimationFrame(raf2);const t0=performance.now();
+  const step=now=>{const t=Math.min((now-t0)/1700-1,1);s2scene(t);if(t<1)raf2=requestAnimationFrame(step)};raf2=requestAnimationFrame(step)}
+function ln(id,x1,y1,x2,y2){const e=$(id);e.setAttribute('x1',x1);e.setAttribute('y1',y1);e.setAttribute('x2',x2);e.setAttribute('y2',y2)}
+function lb(id,x,y,t){const e=$(id);e.setAttribute('x',Math.min(Math.max(x,50),600));e.setAttribute('y',Math.min(Math.max(y,46),388));e.textContent=t}
+const dirTxt=a=>{a=((a%360)+360)%360;const c=[[0,'este'],[90,'norte'],[180,'oeste'],[270,'sur'],[360,'este']];
+  for(const[d,n]of c)if(Math.abs(a-d)<0.05)return'hacia el '+n;
+  if(a<90)return f(a,1)+'° al norte del este';if(a<180)return f(180-a,1)+'° al norte del oeste';if(a<270)return f(a-180,1)+'° al sur del oeste';return f(360-a,1)+'° al sur del este'};
+function s2upd(){
+  const r=Math.PI/180,[m1,v1,a1,m2,v2,a2]=['m1','v1','a1','m2','v2','a2'].map(k=>+$('s2-'+k).value);
+  if(!(m1>0&&m2>0)){$('s2-eq').innerHTML='<span class="badc">Las masas deben ser mayores que 0.</span>';return}
+  const p1x=m1*v1*Math.cos(a1*r),p1y=m1*v1*Math.sin(a1*r),p2x=m2*v2*Math.cos(a2*r),p2y=m2*v2*Math.sin(a2*r),Px=p1x+p2x,Py=p1y+p2y,M=m1+m2;
+  let q1x=0,q1y=0,q2x=Px,q2y=Py;
+  if(mode2==='s'){const u1=+$('s2-u1').value,b1=+$('s2-b1').value;q1x=m1*u1*Math.cos(b1*r);q1y=m1*u1*Math.sin(b1*r);q2x=Px-q1x;q2y=Py-q1y}
+  const ext=Math.max(Math.abs(p1x)+Math.abs(p2x),Math.abs(p1y)+Math.abs(p2y),Math.abs(q1x)+Math.abs(q2x),Math.abs(q1y)+Math.abs(q2y),1e-12),s=150/ext,X=x=>340+x*s,Y=y=>200-y*s;
+  ln('s2-p1',X(0),Y(0),X(p1x),Y(p1y));ln('s2-p2',X(p1x),Y(p1y),X(Px),Y(Py));ln('s2-pt',X(0),Y(0),X(Px),Y(Py));ln('s2-p2o',X(0),Y(0),X(p2x),Y(p2y));
+  ln('s2-px',X(Px),Y(0),X(Px),Y(Py));ln('s2-py',X(0),Y(Py),X(Px),Y(Py));
+  if(mode2==='s'){ln('s2-q1',X(0),Y(0),X(q1x),Y(q1y));ln('s2-q2',X(q1x),Y(q1y),X(Px),Y(Py));ln('s2-q2o',X(0),Y(0),X(q2x),Y(q2y))}else{['s2-q1','s2-q2','s2-q2o'].forEach(i=>ln(i,0,0,0,0))}
+  $('s2-q1').style.display=$('s2-q2').style.display=$('s2-q2o').style.display=mode2==='s'?'':'none';
+  const fx=x=>f(x,Math.abs(x)>=100?0:2),PT=Math.hypot(Px,Py);
+  /* etiqueta al lado de la flecha (x1,y1)->(x2,y2), del lado contrario al punto 'lejos' */
+  const lbv=(id,x1,y1,x2,y2,far,t)=>{const mx=(x1+x2)/2,my=(y1+y2)/2,L=Math.hypot(x2-x1,y2-y1)||1;let nx=-(y2-y1)/L,ny=(x2-x1)/L;
+    if(nx*(mx-far[0])+ny*(my-far[1])<0){nx=-nx;ny=-ny}
+    $(id).setAttribute('text-anchor',nx>.3?'start':nx<-.3?'end':'middle');const e=$(id);e.setAttribute('x',Math.min(Math.max(mx+nx*18,8),672));e.setAttribute('y',Math.min(Math.max(my+ny*18+(ny>.5?10:4),16),392));e.textContent=t};
+  const TM=[X(Px/2),Y(Py/2)];
+  const eps=PT*1e-6+1e-12,nz=x=>Math.abs(x)>eps; // las flechas de largo 0 no llevan etiqueta
+  const soloA=!nz(Math.hypot(p2x,p2y)); // B quieto: pA es el total, se dice en una sola etiqueta
+  ['s2-p2','s2-p2o'].forEach(i=>$(i).style.display=soloA?'none':'');
+  lbv('s2-lt1',X(0),Y(0),X(p1x),Y(p1y),TM,!soloA&&nz(Math.hypot(p1x,p1y))?'pA = '+fx(Math.hypot(p1x,p1y)):'');lbv('s2-lt2',X(0),Y(0),X(p2x),Y(p2y),TM,nz(Math.hypot(p2x,p2y))?'pB = '+fx(Math.hypot(p2x,p2y)):'');
+  {const L=Math.hypot(Px,Py)||1,ux=Px/L,uy=Py/L;$('s2-ltt').setAttribute('text-anchor',ux>.3?'start':ux<-.3?'end':'middle');lb('s2-ltt',X(Px)+ux*14,Y(Py)-uy*14+(uy<-.3?10:0),(soloA?'p total = pA = ':'p total = ')+fx(PT))}
+  ln('s2-cx',X(0),Y(0),X(Px),Y(0));
+  // si el total cae sobre un eje, sus componentes son el mismo total: no se repiten
+  lb('s2-tcx',X(Px/2)-20,Y(0)+(Py>=0?18:-10),nz(Px)&&nz(Py)?'Px = '+fx(Px):'');lb('s2-tcy',X(Px)+(Px>=0?8:-80),Y(Py/2),nz(Px)&&nz(Py)?'Py = '+fx(Py):'');
+  let ang=Math.atan2(Py,Px)/r;if(ang<0)ang+=360;const R=42,ex=340+R*Math.cos(ang*r),ey=200-R*Math.sin(ang*r),mid=ang/2*r;
+  $('s2-arc').setAttribute('d',PT>1e-9?'M'+(340+R)+' 200A'+R+' '+R+' 0 '+(ang>180?1:0)+' 0 '+ex+' '+ey:'');
+  lb('s2-tarc',340+(R+14)*Math.cos(mid)+(Math.cos(mid)<0?-60:0),200-(R+14)*Math.sin(mid)+5,nz(PT)&&!(Px>0&&!nz(Py))?'θ = '+f(ang,1)+'°':'');
+  lbv('s2-lq1',X(0),Y(0),X(q1x),Y(q1y),TM,mode2==='s'?'pA después':'');lbv('s2-lq2',X(0),Y(0),X(q2x),Y(q2y),TM,mode2==='s'?'pB después':'');
+  /* escena */
+  const vA=[v1*Math.cos(a1*r),v1*Math.sin(a1*r)],vB=[v2*Math.cos(a2*r),v2*Math.sin(a2*r)];let uA,uB;
+  if(mode2==='p')uA=uB=[Px/M,Py/M];else{const u1=+$('s2-u1').value,b1=+$('s2-b1').value;uA=[u1*Math.cos(b1*r),u1*Math.sin(b1*r)];uB=[q2x/m2,q2y/m2]}
+  const H=v=>Math.hypot(v[0],v[1]),mm=Math.max(m1,m2),sc=135/Math.max(H(vA),H(vB),H(uA),H(uB),1e-9);
+  G2={vA,vB,uA,uB,peg:mode2==='p',s:sc,rA:9+11*Math.cbrt(m1/mm),rB:9+11*Math.cbrt(m2/mm),rM:9+11*Math.cbrt(M/mm)};
+  const Q=(v,k)=>[340+v[0]*k*sc,170-v[1]*k*sc],dg=v=>f(Math.atan2(v[1],v[0])/r<-90?Math.atan2(v[1],v[0])/r+360:Math.atan2(v[1],v[0])/r,1)+'°'; // entre 0° y −90° se muestra con signo, como en el libro
+  ln('s2-inA',...Q(vA,-1),340,170);ln('s2-inB',...Q(vB,-1),340,170);ln('s2-outA',340,170,...Q(uA,1));ln('s2-outB',340,170,...Q(uB,1));
+  $('s2-outB').style.display=mode2==='p'?'none':'';
+  /* etiqueta por fuera de la bola, en la dirección que se aleja del punto de choque */
+  const lab=(id,p,t,rad)=>{const dx=p[0]-340,dy=p[1]-170,L0=Math.hypot(dx,dy),L=L0||1,ux=L0<1?0:dx/L,uy=L0<1?1:dy/L; // en reposo: debajo de la bola
+    $(id).setAttribute('text-anchor',Math.abs(ux)<.4?'middle':ux>0?'start':'end');ptS(id,p[0]+ux*(rad+10),p[1]+uy*(rad+10)+(uy>.4?12:4),t)};
+  const vt=(c,v)=>c+': '+(H(v)<1e-9?'en reposo':f(H(v))+' m/s');
+  lab('s2-lA',Q(vA,-1),vt('A',vA),G2.rA);lab('s2-lB',Q(vB,-1),vt('B',vB),G2.rB);
+  $('s2-pc').textContent=H(vA)<1e-9||H(vB)<1e-9?'':'punto de choque';
+  if(mode2==='p'){lab('s2-lO1',Q(uA,1),'A+B: '+f(H(uA))+' m/s a '+dg(uA),mode2==='p'?G2.rM:G2.rA);$('s2-lO2').textContent=''}
+  else{lab('s2-lO1',Q(uA,1),'A: '+f(H(uA))+' m/s a '+dg(uA),mode2==='p'?G2.rM:G2.rA);lab('s2-lO2',Q(uB,1),'B: '+f(H(uB))+' m/s a '+dg(uB),G2.rB)}
+  cancelAnimationFrame(raf2);s2scene(-1);
+  sepLabels(['s2-axx','s2-axy','s2-ltt','s2-lt1','s2-lt2','s2-tarc','s2-tcx','s2-tcy','s2-lq1','s2-lq2']);sepLabels(['s2-pc','s2-lO1','s2-lO2','s2-lA','s2-lB']);
+  $('s2-why').innerHTML=mode2==='p'
+    ?'<b>Cómo leer el dibujo 2:</b> la flecha morada es la suma pA + pB, el momento total. Como el momento se conserva, después del choque el bloque A+B lleva <b>exactamente esa misma flecha</b>. Por eso sale a θ = '+f(ang,1)+'°, igual que en la animación. Sus sombras sobre los ejes son Px y Py: divídelas entre la masa total ('+fx(M)+' kg) y obtienes vfx y vfy.'
+    :'<b>Cómo leer el dibujo 2:</b> antes, pA + pB = flecha morada. Después, pA después + pB después tienen que llegar <b>a la misma punta morada</b>, porque el momento se conserva. Si sabes cómo sale A, lo que falta para llegar a la punta es pB después.';
+  {const sp=(m,v)=>f(Math.hypot(...v))+' m/s × '+fx(m)+' kg = '+fx(m*Math.hypot(...v)),ua=mode2==='p'?G2.uA:G2.uA,ub=G2.uB;
+   $('s2-why').innerHTML+='<br><br><b>¿Por qué los dos dibujos no se ven iguales?</b><br>'+
+    '• Las <b>direcciones son las mismas</b>: cada flecha del dibujo 2 sale del origen y apunta igual que la flecha del cuerpo en el dibujo 1.<br>'+
+    '• Los <b>largos no</b>: el dibujo 1 muestra velocidades (v) y el 2 muestra momentos (p = m·v). Cada velocidad se multiplica por su masa: '+
+    (mode2==='p'?'A antes: '+sp(m1,G2.vA)+'; B antes: '+sp(m2,G2.vB)+'.':'A después: '+sp(m1,ua)+'; B después: '+sp(m2,ub)+'.')+
+    ' Por eso un cuerpo rápido pero liviano puede tener una flecha de momento corta.<br>'+
+    '• La <b>copia clara</b> de pB puesta en la punta de pA es solo para sumar (punta con cola): así se ve que juntas llegan a la punta de p total.'}
+  $('s2-eq').innerHTML=mode2==='p'?pasos2D(m1,v1,a1,m2,v2,a2):pasos2D(m1,v1,a1,m2,v2,a2,+$('s2-u1').value,+$('s2-b1').value);
+}
+['m1','v1','a1','m2','v2','a2','u1','b1'].forEach(k=>$('s2-'+k).addEventListener('input',s2upd));
+
+/* ---------- Simulador equilibrio ---------- */
+function vln(id,x,y1,y2,c){ln(id,x,y1,x,y2);if(c)$(id).setAttribute('stroke',c)}
+function tx(id,x,y,t){const e=$(id);e.setAttribute('x',Math.min(Math.max(x,46),634));e.setAttribute('y',y);e.textContent=t}
+function s3upd(){
+  const L=Math.max(+$('s3-L').value||0,0.1),W=+$('s3-W').value,P=+$('s3-P').value,a=+$('s3-a').value*L,b=+$('s3-b').value*L,x=+$('s3-x').value*L;
+  $('s3-xo').textContent=f(x)+' m';$('s3-ao').textContent=f(a)+' m';$('s3-bo').textContent=f(b)+' m';$('s3-tL').textContent=f(L,2)+' m';
+  const X=u=>80+u/L*520;
+  $('s3-sa').setAttribute('points',X(a)+',154 '+(X(a)-12)+',174 '+(X(a)+12)+',174');$('s3-sb').setAttribute('points',X(b)+',154 '+(X(b)-12)+',174 '+(X(b)+12)+',174');
+  $('s3-box').setAttribute('x',X(x)-17);$('s3-box').style.display=P>0?'':'none';
+  if(Math.abs(b-a)<1e-9){$('s3-eq').innerHTML='<span class="badc">Separa los apoyos A y B: en el mismo punto no hay solución.</span>';return}
+  const NB=(W*(L/2-a)+P*(x-a))/(b-a),NA=W+P-NB,k=80/Math.max(Math.abs(NA),Math.abs(NB),W,P,1);
+  const cs=getComputedStyle(document.documentElement),ok=cs.getPropertyValue('--ok').trim(),bad=cs.getPropertyValue('--bad').trim();
+  vln('s3-fW',X(L/2),147,147+Math.max(W*k,0.01));$('s3-fW').style.display=W>0?'':'none';tx('s3-tW',X(L/2),Math.max(147+W*k+16,178),W>0?'W = '+f(W,0)+' N':'');
+  vln('s3-fP',X(x),112-P*k,111);$('s3-fP').style.display=P>0?'':'none';tx('s3-tP',X(x),Math.max(104-P*k,14),P>0?'P = '+f(P,0)+' N':'');
+  const re=(id,t,u,N,n)=>{if(N>=0)vln(id,X(u),176+N*k,177,ok);else vln(id,X(u),176,176-N*k,bad);$(id).style.display=Math.abs(N)<1e-9?'none':'';
+    tx(t,X(u)+(n==='A'?-30:30),Math.min(196+Math.abs(N)*k,292),'N'+n+' = '+f(N,1)+' N')};
+  re('s3-fA','s3-tA',a,NA,'A');re('s3-fB','s3-tB',b,NB,'B');
+  let h='<b>1) ΣF = 0</b> (arriba = abajo): N_A + N_B = W + P = '+f(W,1)+' + '+f(P,1)+' = '+f(W+P,1)+' N<br>'+
+   '<b>2) Στ = 0 respecto a A</b> (N_A tiene brazo 0 y desaparece):<br>'+
+   '  N_B·('+f(b-a)+') − W·('+f(L/2-a)+') − P·('+f(x-a)+') = 0<br>'+
+   '  N_B = ['+f(W,1)+'·'+sg(L/2-a)+' + '+f(P,1)+'·'+sg(x-a)+'] / '+f(b-a)+' = <b>'+f(NB,1)+' N</b><br>'+
+   '<b>3) De vuelta a ΣF:</b> N_A = '+f(W+P,1)+' − '+sg(NB)+' = <b>'+f(NA,1)+' N</b><br>'+
+   '(Brazos medidos desde A; negativos = a la izquierda de A)<br>';
+  h+=(NA<-1e-9||NB<-1e-9)?'<span class="badc">Una reacción es negativa: ese soporte tiene que jalar hacia abajo (atornillado). Si solo estuviera apoyada, la tabla se voltearía.</span>':(Math.abs(NA)<1e-6||Math.abs(NB)<1e-6)?'<span class="badc">Una reacción vale 0: la tabla está justo a punto de voltearse.</span>':'<span class="good">Las dos reacciones empujan hacia arriba: la tabla está en equilibrio solo apoyada.</span>';
+  $('s3-eq').innerHTML=h;
+}
+['s3-L','s3-W','s3-P','s3-x','s3-a','s3-b'].forEach(i=>$(i).addEventListener('input',s3upd));
+
+const LOAD={
+ '1d':(s)=>{$('s1-m1').value=s.m1;$('s1-v1').value=s.v1;$('s1-m2').value=s.m2;$('s1-v2').value=s.v2;$('s1-e').value=s.e;s1upd();s1play()},
+ '2d':(s)=>{['m1','v1','a1','m2','v2','a2'].forEach(k=>$('s2-'+k).value=s[k]);if(s.mode==='s'){$('s2-u1').value=s.u1;$('s2-b1').value=s.b1}setMode2(s.mode)},
+ 'eq':(s)=>{$('s3-L').value=s.L;$('s3-W').value=s.W;$('s3-P').value=s.P;$('s3-x').value=s.x/s.L;$('s3-a').value=s.a/s.L;$('s3-b').value=s.b/s.L;s3upd()}
+};
+
+/* ---------- Analizador ---------- */
+const KW={
+ masa:['cohete','combustible','expulsa','masa cambiante','masa variable','arena cae','gases de escape'],
+ ineq:['pegad','unid','junt','incrust','agarrad','engull','trag','enganch','acopl','plastilina','se queda','se quedan','embute'],
+ elas:['elástic','resorte','rebota sin'],
+ dosd:['ángulo','angulo','°','grados','perpendicular','ángulo recto','componente'],
+ ns:['norte','sur'],ew:['el este','al este','del este','oeste'],
+ equi:['equilibrio','viga','tabla','barra','escalera','torque','momento de torsión','apoy','cable','tensión','pivote','bisagra','repisa','puntal','trampolín','centro de gravedad'],
+ ener:['energía','energia','disip','cinética','pierde','calor'],
+ pend:['péndulo','pendulo','altura','sube','se eleva'],
+ fric:['fricción','friccion','rozamiento','desliza','coeficiente']
+};
+const reEsc=w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),WB='(?<![a-záéíóúñ])';
+// la palabra clave debe empezar palabra: «junt» no cuenta dentro de «conjunto»
+const has=(t,arr)=>arr.filter(w=>w==='°'?t.includes(w):new RegExp(WB+reEsc(w)).test(t));
+const RD=()=>/(?:hacia (?:la |el )?|a la |al |del |el |para la |para el )(izquierda|derecha|norte|sur|este|oeste|arriba|abajo)\b/g;
+const CARD={izquierda:[-1,180],derecha:[1,0],oeste:[-1,180],este:[1,0],sur:[-1,270],norte:[1,90],abajo:[-1,270],arriba:[1,90]};
+/* Asigna a cada cuerpo su masa, su velocidad y la dirección escrita cerca (antes del choque). */
+/* Rapidez y ángulo de un cuerpo DESPUÉS del choque, p. ej. «el disco A sale desviado 30° por encima del eje +x con 2.0 m/s» */
+function despues(raw,nums){
+  const low=raw.toLowerCase(),ms=nums.filter(n=>n.u.startsWith('kg')),desde=ms[1]?ms[1].j:0,
+    c=low.slice(desde).search(/despu[eé]s|tras el choque|rebot|sale |salen |se desv[ií]a/);if(c<0)return null;
+  const i0=desde+c,v=nums.find(n=>n.i>=i0&&n.u.startsWith('m/s')),a=nums.find(n=>n.i>=i0&&n.u==='°');if(!v||!a)return null;
+  const tail=low.slice(i0),w=tail.match(/\b(?:cuerpo|disco|bola|esfera|bloque|carro|carrito|auto|objeto|part[ií]cula|pelota|canica|puck)\s+([ab])\b/),
+    who=w?(w[1]==='a'?0:1):/segund|el otro|el blanco/.test(tail.slice(0,80))?1:0;
+  let b=a.v;const z=low.slice(a.j,a.j+45),cd=z.match(/^\s*(?:al|hacia el)\s+(norte|sur|este|oeste)\s+del?\s+(norte|sur|este|oeste)/);
+  if(cd){const T=CARD[cd[1]][1],B0=CARD[cd[2]][1],df=((T-B0+540)%360)-180;b=((B0+Math.sign(df)*a.v)%360+360)%360}
+  else if(/debajo|abajo|bajo el eje|al sur|horario/.test(z))b=-a.v;
+  return{who,u:Math.abs(v.v),b,txt:raw.slice(Math.min(v.i,a.i),Math.max(v.j,a.j+z.search(/eje ?\+?x|$/)))}}
+function cuerpos(raw,nums){
+  const low=raw.toLowerCase(),dirs=[],angs=[];let d;
+  const rd=RD();
+  while((d=rd.exec(low)))dirs.push({w:d[1],i:d.index,txt:d[0]});
+  const ra=/(\d+(?:[.,]\d+)?)\s*(?:°|grados)\s*(?:al|hacia el)\s+(norte|sur|este|oeste)\s+del?\s+(norte|sur|este|oeste)/g;
+  while((d=ra.exec(low))){const th=parseFloat(d[1].replace(',','.')),T=CARD[d[2]][1],B=CARD[d[3]][1],df=((T-B+540)%360)-180;
+    angs.push({a:((B+Math.sign(df)*th)%360+360)%360,i:d.index,j:ra.lastIndex,txt:d[0]})}
+  const ms=nums.filter(n=>n.u.startsWith('kg')),vs=nums.filter(n=>n.u.startsWith('m/s')),used=new Set();
+  // lo que pasa después del choque (rebota, quedan...) no cuenta; se busca a partir del segundo cuerpo
+  const desde=ms[1]?ms[1].j:0,corte=low.slice(desde).search(/despu[eé]s|tras el choque|rebot|quedan|se mueven juntos/);
+  const fin=corte>=0?desde+corte:low.length;
+  const res=ms.slice(0,2).map((mm,k)=>{
+    const a=k===0?0:mm.i,b=Math.min(k+1<ms.length?ms[k+1].i:low.length,Math.max(fin,mm.j));
+    let v=vs.find(x=>!used.has(x)&&x.i>=a&&x.i<b);
+    const reposo=!v&&/reposo|detenid|quiet|parad|estacionari|inm[oó]vil/.test(low.slice(a,b));
+    if(!v&&!reposo)v=vs.find(x=>!used.has(x));
+    if(v)used.add(v);
+    const ref=v?v.i:mm.i,near=arr=>arr.filter(x=>x.i>=a&&x.i<b).sort((p,q)=>Math.abs(p.i-ref)-Math.abs(q.i-ref))[0];
+    const an=near(angs),dr=near(dirs.filter(x=>!angs.some(g=>x.i>=g.i&&x.i<g.j)));
+    const mag=reposo?0:(v?Math.abs(v.v):0);
+    return{m:mm.v,mag,reposo,vi:v&&!reposo?v.i:null,
+      sign:dr?CARD[dr.w][0]:1,dirTxt:dr?dr.txt:null,
+      ang:an?an.a:(dr?CARD[dr.w][1]:0),angTxt:an?an.txt:(dr?dr.txt:null),
+      opuesto:!dr&&/sentido (?:opuesto|contrario)|direcci[oó]n (?:opuesta|contraria)/.test(low.slice(a,b))};
+  });
+  // «en sentido opuesto» sin otra dirección: signo contrario al del otro cuerpo
+  res.forEach((c,i)=>{const o=res[1-i];if(c.opuesto&&o&&!o.opuesto){c.sign=-o.sign;c.dirTxt='en sentido opuesto al otro'}});
+  return res;
+}
+function analizar(){
+  const raw=$('an-txt').value.replace(/\s+/g,' ').trim(); // un salto de línea a mitad de frase («hacia la⏎izquierda») cuenta como espacio
+  if(!raw){$('an-err').textContent='Pega un enunciado primero';$('an-out').innerHTML='';return}$('an-err').textContent='';
+  const t=raw.toLowerCase(),k={};for(const g in KW)k[g]=has(t,KW[g]);
+  const nums=[],re=/(-?\d+(?:[.,]\d+)?)\s*(kg|g\b|km\/h|km>h|m\/s|m>s|cm|m\b|n\b|°|grados|j\b)/gi;let m;
+  while((m=re.exec(raw))){let v=parseFloat(m[1].replace(',','.')),u=m[2].toLowerCase().replace('>','/');
+    if(u==='g'){v/=1000;u='kg (de g)'}if(u==='km/h'){v/=3.6;u='m/s (de km/h)'}if(u==='cm'){v/=100;u='m (de cm)'}if(u==='grados')u='°';nums.push({v,u,i:m.index,j:re.lastIndex})}
+  const masses=nums.filter(n=>n.u.startsWith('kg')).map(n=>n.v),vels=nums.filter(n=>n.u.startsWith('m/s')).map(n=>n.v),angs=nums.filter(n=>n.u==='°').map(n=>n.v);
+  let tipo,plan,go=null;
+  if(k.masa.length){tipo='Masa variable (cohete o similar)';plan=['Este tipo quedó fuera de tu temario. Pregúntale a tu profe si entra.']}
+  else if(k.equi.length&&!k.ineq.length&&!vels.length){tipo='Equilibrio de un cuerpo rígido';
+    plan=['Dibuja el diagrama de cuerpo libre: todas las fuerzas con flecha y su punto de aplicación (el peso de algo uniforme va en su centro).','Escribe ΣFₓ = 0 y ΣF_y = 0.','Elige un pivote donde haya una fuerza desconocida y escribe Στ = 0 (antihorario +, horario −).','Resuelve. Si una fuerza sale negativa, apunta al revés de como la dibujaste.'];
+    if(k.equi.some(w=>['escalera','cable','puntal','bisagra'].includes(w)))plan.push('Ojo: escaleras, cables inclinados y bisagras tienen fuerzas con componente horizontal. Usa ΣFₓ = 0 también.');
+    go='equilibrio'}
+  else if(k.dosd.length||angs.length||(k.ns.length&&k.ew.length)){tipo='Choque en 2D'+(k.ineq.length?' (quedan pegados)':k.elas.length?' (elástico)':'');
+    plan=['Dibuja ejes: x = este, y = norte. Pasa cada dirección a un ángulo θ desde +x.','Descompón cada momento: pₓ = m·v·cos θ, p_y = m·v·sen θ.','Escribe una ecuación de conservación para x y otra para y.',k.ineq.length?'Como quedan pegados: Vfx = Pₓ/M, Vfy = P_y/M, |Vf| = √(Vfx²+Vfy²), θ = arctan(Vfy/Vfx).':'Despeja las incógnitas: con dos ecuaciones (x, y) puedes sacar dos.'];
+    if(k.ener.length)plan.push('Te piden energía: calcula ½mv² de cada cuerpo antes y después y resta.');go='choque-2d'}
+  else if(k.ineq.length||k.elas.length||t.includes('choc')||t.includes('colisi')){
+    const el=k.elas.length&&!k.ineq.length;tipo='Choque en 1D, '+(el?'elástico':k.ineq.length?'perfectamente inelástico (quedan juntos)':'sin decir si es elástico o si quedan pegados');
+    plan=['Elige un sentido positivo. Las velocidades contrarias llevan signo −.','Conservación del momento: mA·V0A + mB·V0B = mA·VfA + mB·VfB.',el?'Elástico: agrega V0A − V0B = −(VfA − VfB) y resuelve el sistema.':k.ineq.length?'Pegados: Vf = (mA·V0A + mB·V0B)/(mA + mB).':'Busca qué más te dan: si conoces una velocidad final, despeja la otra con la ecuación del momento.'];
+    if(k.pend.length)plan.push('Segunda etapa: después del choque usa energía, ½MVf² = Mgh. No uses energía durante el choque inelástico.');
+    if(k.fric.length)plan.push('Si después se desliza con fricción: trabajo de la fricción, ½MVf² = μ_k·M·g·d.');
+    if(k.ener.length)plan.push('Te piden energía: compara K antes y K después.');go='choque-1d'}
+  else{tipo='No lo reconozco';plan=['No encontré palabras de choque ni de equilibrio. Revisa el texto o prueba con otro enunciado.']}
+  const B=(go==='choque-1d'||go==='choque-2d')?cuerpos(raw,nums):[];
+  const D=go==='choque-2d'&&!k.ineq.length&&B.length>=2?despues(raw,nums):null,O=D&&D.who===1?[B[1],B[0]]:B; // O: el cuerpo conocido después va primero (será A en el simulador)
+  if(D)tipo='Choque en 2D (conoces cómo sale un cuerpo)';
+  const sgnAt={};if(go==='choque-1d')B.forEach(c=>{if(c.vi!==null)sgnAt[c.vi]=c.sign});
+  const num=x=>f(x,4).replace(/\.?0+$/,'');
+  /* Texto marcado: datos (azul), direcciones (naranja, dan el signo), palabras clave (amarillo) */
+  const spans=[],add=(i,j,cls,extra='')=>{if(!spans.some(z=>i<z.j&&j>z.i))spans.push({i,j,cls,extra})};
+  nums.forEach(n=>add(n.i,n.j,'dato',n.i in sgnAt?' <small>('+(sgnAt[n.i]<0?'−':'+')+')</small>':''));
+  {const r=RD();let x;while((x=r.exec(t)))add(x.index,r.lastIndex,'dir')}
+  const allk=[...new Set(Object.entries(k).filter(([g])=>g!=='ns'&&g!=='ew').flatMap(([,v])=>v))].filter(w=>w!=='°').sort((a,b)=>b.length-a.length);
+  allk.forEach(w=>{const r=new RegExp(WB+reEsc(w)+'[a-záéíóúñ]*','g');let x;while((x=r.exec(t)))add(x.index,r.lastIndex,'')});
+  spans.sort((a,b)=>a.i-b.i);let hl='',pos=0;
+  spans.forEach(z=>{hl+=esc(raw.slice(pos,z.i))+'<mark class="'+z.cls+'">'+esc(raw.slice(z.i,z.j))+z.extra+'</mark>';pos=z.j});hl+=esc(raw.slice(pos));
+  let out='<div><p class="label">Tipo detectado</p><h2>'+esc(tipo)+'</h2></div>'+
+   '<div><p class="label">Tu enunciado, con lo importante marcado</p><p class="enun">'+hl+'</p>'+
+   '<p style="margin:6px 0 0;font-size:13px;color:var(--muted)"><mark class="dato">azul</mark> = dato · <mark class="dir">naranja</mark> = dirección (de ahí sale el signo) · <mark>amarillo</mark> = palabra clave</p></div>';
+  if(B.length>=2){
+    const fila=(c,n)=>go==='choque-1d'
+      ?'<li><b>Cuerpo '+n+':</b> m'+n+' = '+num(c.m)+' kg, V0'+n+' = <b>'+(c.reposo?'0':(c.sign<0?'−':'+')+num(c.mag))+' m/s</b> ← '+(c.reposo?'está en reposo':c.dirTxt?'dice «'+esc(c.dirTxt)+'», entonces '+(c.sign<0?'<b>negativa</b>':'positiva'):'no encontré dirección, supuse positiva')+'</li>'
+      :'<li><b>Cuerpo '+n+':</b> m = '+num(c.m)+' kg, V0 = '+num(c.mag)+' m/s, <b>θ = '+f(c.ang,1).replace(/\.0$/,'')+'°</b> ← '+(c.reposo?'está en reposo':c.angTxt?'dice «'+esc(c.angTxt)+'»':'no encontré dirección, supuse 0° (este)')+'</li>';
+    out+='<div><p class="label">Datos con su signo</p><p style="margin:0 0 6px">'+(go==='choque-1d'?'Convención: derecha / este / norte / arriba = <b>+</b>; izquierda / oeste / sur / abajo = <b>−</b>.':'Ángulos desde el este (+x) girando hacia el norte: este 0°, norte 90°, oeste 180°, sur 270°.')+'</p><ul style="margin:0;padding-left:20px">'+fila(B[0],'A')+fila(B[1],'B')+
+      (D?'<li><b>Después:</b> el cuerpo '+(D.who?'B':'A')+' sale a '+num(D.u)+' m/s, <b>θ = '+num(D.b)+'°</b> ← dice «'+esc(D.txt)+'»'+(D.who?' (en el simulador lo pongo como cuerpo A)':'')+'</li>':'')+'</ul></div>';
+  } else out+='<div><p class="label">Datos encontrados (ya en unidades SI)</p><div class="found">'+(nums.length?nums.map(n=>'<span>'+num(n.v)+' '+esc(n.u)+'</span>').join(''):'<span>Sin números con unidades</span>')+'</div></div>';
+  out+='<div><p class="label">Plan para resolverlo</p><ol class="steps">'+plan.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ol></div>';
+  /* Solución con números, escondida para que primero lo intentes */
+  const sol=[];let solH='';
+  if(B.length>=2&&go==='choque-1d'){const[m1,m2]=[B[0].m,B[1].m],[v1,v2]=B.map(c=>c.sign*c.mag),M=m1+m2,P=m1*v1+m2*v2,s_=x=>x<0?'('+num(x)+')':num(x);
+    if(k.ineq.length){const u=P/M;solH=pasos1D(m1,v1,m2,v2,0);
+      if(k.ener.length){const Kb=.5*m1*v1*v1+.5*m2*v2*v2,Ka=.5*M*u*u;sol.push('K antes = '+num(Kb)+' J; K después = '+num(Ka)+' J; se pierden <b>'+num(Kb-Ka)+' J</b>')}}
+    else if(k.elas.length)solH=pasos1D(m1,v1,m2,v2,1)}
+  if(B.length>=2&&go==='choque-2d'&&k.ineq.length)solH=pasos2D(B[0].m,B[0].mag,B[0].ang,B[1].m,B[1].mag,B[1].ang);
+  else if(D)solH=pasos2D(O[0].m,O[0].mag,O[0].ang,O[1].m,O[1].mag,O[1].ang,D.u,D.b);
+  if(sol.length||solH)out+='<details class="sol"><summary>Ver la solución con estos números (intenta tú primero)</summary>'+solH+(sol.length?'<ol class="steps">'+sol.map(x=>'<li>'+x+'</li>').join('')+'</ol>':'')+'</details>';
+  if(B.length>=2)out+='<div class="row"><button class="b p" id="an-sim">Llevar datos al simulador</button><span style="font-size:13px;color:var(--muted)">Si algún signo no cuadra con el enunciado, corrígelo allá.</span></div>';
+  else if(go)out+='<div class="row"><a class="b" id="an-ir" style="text-decoration:none" href="#'+go+'">Ir al simulador de '+(go==='equilibrio'?'equilibrio':'choques')+'</a></div>';
+  $('an-out').innerHTML=out;
+  const ir=$('an-ir');if(ir)ir.onclick=ev=>{ev.preventDefault();goView(go);scrollTo(0,0)};
+  const bt=$('an-sim');if(bt)bt.onclick=()=>{
+    if(go==='choque-1d'){let[c1,c2]=B.map(c=>({m:c.m,v:c.sign*c.mag}));if(c1.v<c2.v)[c1,c2]=[c2,c1]; // el que va más a la derecha se dibuja a la izquierda para que choquen
+      LOAD['1d']({m1:c1.m,v1:c1.v,m2:c2.m,v2:c2.v,e:k.elas.length&&!k.ineq.length?1:0});goView('choque-1d')}
+    else{LOAD['2d'](D?{mode:'s',m1:O[0].m,v1:O[0].mag,a1:O[0].ang,m2:O[1].m,v2:O[1].mag,a2:O[1].ang,u1:D.u,b1:D.b}:{mode:'p',m1:B[0].m,v1:B[0].mag,a1:B[0].ang,m2:B[1].m,v2:B[1].mag,a2:B[1].ang});goView('choque-2d')}
+    scrollTo(0,0)};
+}
+$('an-go').onclick=analizar;
+/* Foto del enunciado: se lee el texto con Gemini (2.5 Flash, como Atlas) a través de un puente en Supabase que guarda la clave.
+   Dentro del visor de Claude (donde la página no puede salir a internet) se usa Claude para leerla. */
+const PUENTE='https://lrveexwawampybswriru.supabase.co/functions/v1/leer-enunciado';
+const PROMPT_FOTO='La imagen es la foto de un enunciado de un ejercicio de física (choques o equilibrio). Transcribe SOLO el texto del enunciado, en español, tal como está escrito: conserva todos los números, unidades, signos, ángulos con ° y las direcciones (izquierda, derecha, norte, etc.). Escribe los subíndices como letras normales (vA0, TA). No resuelvas nada ni agregues comentarios. Si no hay ningún enunciado legible, responde exactamente: SIN TEXTO';
+/* achica la foto (máx. 1600 px) y la pasa a JPEG en base64 para enviarla rápido */
+function fotoBase64(f){return new Promise((ok,mal)=>{const u=URL.createObjectURL(f),im=new Image();im.onerror=()=>{URL.revokeObjectURL(u);mal({code:'image_rejected'})};
+  im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.85).split(',')[1])};im.src=u})}
+(async()=>{const msg=$('an-fmsg'),sample=await window.claude?.use?.('sample'),caps=sample&&await sample.limits().catch(()=>null),conClaude=!!caps?.images;
+  const enVisor=!!window.claude; // en el visor de Claude sin permiso de imágenes no hay forma de leer
+  if(enVisor&&!conClaude){msg.textContent='Para leer el enunciado desde una foto, abre esta página con tu sesión de Claude iniciada. Sin sesión, escríbelo o pégalo.';return}
+  $('an-foto').hidden=false;msg.textContent='También puedes tomarle una foto al enunciado: se lee el texto y se analiza solo.';
+  let ctl;$('an-stop').onclick=()=>ctl?.abort();
+  const porGemini=async(f,signal,onText)=>{const r=await fetch(PUENTE,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({imagen:await fotoBase64(f),tipo:'image/jpeg'}),signal}).catch(e=>{throw{code:signal.aborted?'cancelled':'upstream_error'}});
+    const d=await r.json().catch(()=>({}));if(!r.ok)throw{code:r.status===429?'rate_limited':'upstream_error'};onText(d.texto);return{text:d.texto}};
+  const leer=async inp=>{const f=inp.files[0];inp.value='';if(!f)return;
+    ctl=new AbortController();$('an-stop').hidden=false;$('an-foto').hidden=true;$('an-err').textContent='';
+    const txt=$('an-txt'),antes=txt.value;txt.value='';msg.textContent='Leyendo la foto… (puede tardar unos segundos)';
+    try{const{text}=conClaude?await sample(PROMPT_FOTO,{images:f,signal:ctl.signal,cache:false,onText:({text})=>{txt.value=text}})
+                              :await porGemini(f,ctl.signal,t=>{txt.value=t});
+      if(text.trim()==='SIN TEXTO'){txt.value=antes;msg.textContent='No pude leer un enunciado en esa foto. Prueba con más luz y más cerca.'}
+      else{msg.textContent='Listo: revisa que el texto esté bien (corrígelo si hace falta) y se analiza abajo.';analizar()}}
+    catch(e){if(!txt.value.trim()||e.code!=='cancelled')txt.value=e.text||antes;
+      msg.textContent=e.code==='cancelled'?'Lectura detenida.':e.code==='not_granted'||e.code==='sampling_disabled'?'No se dio permiso para leer fotos. Escribe el enunciado.':e.code==='image_rejected'?'Esa imagen no sirve (muy grande o de otro tipo). Prueba con otra foto.':e.code==='rate_limited'?'Demasiadas lecturas seguidas: espera un rato y vuelve a intentar.':'No se pudo leer la foto (revisa tu internet). Intenta de nuevo o escribe el enunciado.';
+      if(e.code==='not_granted'||e.code==='sampling_disabled')return}
+    finally{$('an-stop').hidden=true}
+    $('an-foto').hidden=false};
+  document.querySelectorAll('#an-foto label').forEach(l=>l.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();l.click()}});
+  $('an-cam').onchange=e=>leer(e.target);$('an-img').onchange=e=>leer(e.target)})();$('an-txt').addEventListener('input',()=>$('an-err').textContent='');
+
+/* ---------- Navegación ---------- */
+const VIEWS=['choque-1d','choque-2d','equilibrio','analizar'];
+function route(w){const h=location.hash.slice(1),v=VIEWS.includes(w)?w:VIEWS.includes(h)?h:'choque-1d';
+  VIEWS.forEach(n=>$('v-'+n).hidden=n!==v);document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v?'page':'false'));
+  if(v==='choque-1d')s1upd();if(v==='choque-2d')s2upd()}
+addEventListener('hashchange',()=>route());
+/* cambiar de vista sin depender de que el visor deje cambiar el #hash */
+function goView(v){route(v);try{history.replaceState(null,'','#'+v)}catch(e){}}
+document.querySelectorAll('nav a').forEach(a=>a.addEventListener('click',ev=>{ev.preventDefault();goView(a.getAttribute('href').slice(1))}));
+renderList('1d');renderList('2d');renderList('eq');
+showEx('1d',0);showEx('2d',0);showEx('eq',0);analizar();route();
+subs(document.body);new MutationObserver(ms=>ms.forEach(m=>m.type==='characterData'?subs(m.target):m.addedNodes.forEach(subs))).observe(document.body,{childList:true,subtree:true,characterData:true});
+</script>
