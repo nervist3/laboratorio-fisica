@@ -310,6 +310,118 @@ const sg=x=>x<0?'('+f(x)+')':f(x);
 /* coeficiente de restitución que resulta de los datos (para el simulador) */
 function eDe(B,D1){const[v1,v2]=B.map(c=>c.sign*c.mag),M=B[0].m+B[1].m,P=B[0].m*v1+B[1].m*v2,
   u=D1.who?(P-B[1].m*D1.u)/B[0].m:(P-B[0].m*D1.u)/B[1].m,[a,b]=D1.who?[u,D1.u]:[D1.u,u];return v1===v2?0:-(a-b)/(v1-v2)}
+/* ---------- Equilibrio con números: nudo con cuerdas, escalera, viga con bisagra y cable, sube y baja, viga sobre apoyos ----------
+   Devuelve {tipo, datos:[lo que entendí], h:desarrollo, sim:datos para el simulador de viga} o null si no reconoce el caso. */
+function resolverEq(raw,nums){
+  const low=raw.toLowerCase(),g=9.8,r=Math.PI/180,
+    n=x=>String(+(Math.abs(x)<5e-10?0:x).toFixed(3)).replace('-','−'),
+    E=t=>'<div class="ec">'+t+'</div>',H=t=>'<p class="ech">'+t+'</p>',S=(a,b)=>a+'<sub>'+b+'</sub>',
+    antes=(i,w)=>low.slice(Math.max(0,i-w),i),despues=(j,w)=>low.slice(j,j+w),
+    misma=(a,b)=>!/[.;?!](\s|$)/.test(low.slice(Math.min(a,b),Math.max(a,b))); // en la misma oración
+  // fuerzas: newtons, o masas (kg) que cuelgan → peso = m·g
+  const F=nums.filter(x=>x.u==='n'||x.u.startsWith('kg')).map(x=>({...x,F:x.u==='n'?x.v:x.v*g,nota:x.u==='n'?'':' (peso = '+n(x.v)+' kg × 9.8 m/s²)'})),
+    L_=nums.filter(x=>/^m( |$)/.test(x.u)),A_=nums.filter(x=>x.u==='°');
+  if(!F.length)return null;
+  const VIGA=/(viga|tabla|tabl[oó]n|barra|puntal|trampol[ií]n|plancha|varilla|regla|escalera|sube y baja|subibaja|balanc[ií]n)/,
+    CARGA=/(niñ|person|hombre|mujer|caja|bloque|carga|motor|pintor|obrero|objeto|cuerpo|letrero|lámpara|maceta|saco|bulto)/,
+    ligera=/ligera|ligero|peso despreciable|masa despreciable|sin peso|de peso nulo/.test(low),
+    pesoViga=ligera?null:F.find(f=>VIGA.test(antes(f.i,75))&&!CARGA.test(antes(f.i,28))),
+    ang=x=>/con la (?:pared|vertical)|con el eje y|de la vertical/.test(despues(x.j,45))?90-x.v:x.v,
+    cerca=(f,lista)=>lista.filter(l=>misma(l.i,f.i)).sort((a,b)=>Math.abs(a.i-f.i)-Math.abs(b.i-f.i))[0];
+  const datos=[];let h='',tipo='',sim=null;
+
+  // 1) Nudo con cuerdas: sin longitudes, con ángulos
+  if(!L_.length&&A_.length&&/cuerda|cable|cuelg|suspend|nudo|tensi|hilo|soga|cadena/.test(low)&&!/viga|barra|tabla|bisagra|articul|escalera/.test(low)){
+    const W=F[0].F,a1=ang(A_[0]),a2=A_[1]?ang(A_[1]):a1,c1=Math.cos(a1*r),c2=Math.cos(a2*r),s1=Math.sin(a1*r),s2=Math.sin(a2*r),k=c1/c2,TA=W/(s1+k*s2),TB=k*TA;
+    tipo='Equilibrio de una partícula (nudo con cuerdas)';
+    datos.push('Peso que cuelga: W = '+n(W)+' N'+F[0].nota,'Cuerda A (izquierda): '+n(a1)+'° con la horizontal','Cuerda B (derecha): '+n(a2)+'° con la horizontal'+(A_[1]?'':' (dan un solo ángulo: supuse el mismo)'));
+    h=H('Cuerda C, la que sostiene el peso: ΣF'+S('','y')+' = 0')+E(S('T','C')+' − W = 0 → <b>'+S('T','C')+' = '+n(W)+' N</b>')+
+      H('Nudo, eje x: ΣF'+S('','x')+' = 0')+E(S('T','B')+'·cos '+n(a2)+'° − '+S('T','A')+'·cos '+n(a1)+'° = 0 → '+S('T','B')+' = '+S('T','A')+'·'+FR('cos '+n(a1)+'°','cos '+n(a2)+'°')+' = '+n(k)+'·'+S('T','A'))+
+      H('Nudo, eje y: ΣF'+S('','y')+' = 0')+E(S('T','A')+'·sen '+n(a1)+'° + '+S('T','B')+'·sen '+n(a2)+'° = '+n(W)+' N')+
+      E(n(s1)+'·'+S('T','A')+' + ('+n(k)+'·'+S('T','A')+')('+n(s2)+') = '+n(W)+' → '+n(s1+k*s2)+'·'+S('T','A')+' = '+n(W))+
+      E(S('T','A')+' = '+FR(n(W),n(s1+k*s2))+' = <b>'+n(TA)+' N</b>')+E(S('T','B')+' = '+n(k)+' × '+n(TA)+' = <b>'+n(TB)+' N</b>');
+  }
+  // 2) Escalera apoyada en una pared lisa
+  else if(/escalera/.test(low)&&L_.length&&A_.length){
+    const Lo=L_.reduce((a,b)=>b.v>a.v?b:a),L=Lo.v,ph=/con la pared|con la vertical/.test(despues(A_[0].j,45))?90-A_[0].v:A_[0].v,
+      W=pesoViga?pesoViga.F:F[0].F,per=F.find(f=>f!==(pesoViga||F[0])),P=per?per.F:0,so=per?cerca(per,L_.filter(l=>l!==Lo)):null,sd=per?(so?so.v:L):0,
+      sn=Math.sin(ph*r),cs=Math.cos(ph*r),Fp=(W*L/2*cs+P*sd*cs)/(L*sn),N=W+P;
+    tipo='Equilibrio: escalera apoyada en una pared lisa';
+    datos.push('Escalera: L = '+n(L)+' m, peso W = '+n(W)+' N en su centro','Ángulo con el piso: φ = '+n(ph)+'°'+(per?'':''),...(per?['Persona: P = '+n(P)+' N a '+n(sd)+' m de la base (medido a lo largo de la escalera)'+(so?'':' (no dicen dónde: supuse arriba)')]:[]),'Pared lisa: solo empuja horizontal (sin fricción arriba)');
+    h=H('Torques respecto a la base (ahí la normal y la fricción del piso no hacen torque)')+
+      E('F'+S('','pared')+'·L·sen φ − W·'+FR('L','2')+'·cos φ'+(per?' − P·s·cos φ':'')+' = 0')+
+      E('F'+S('','pared')+'·('+n(L)+')(sen '+n(ph)+'°) = ('+n(W)+')('+n(L/2)+')(cos '+n(ph)+'°)'+(per?' + ('+n(P)+')('+n(sd)+')(cos '+n(ph)+'°)':''))+
+      E('F'+S('','pared')+' = '+FR(n(W*L/2*cs+P*sd*cs),n(L*sn))+' = <b>'+n(Fp)+' N</b>')+
+      H('Fuerzas')+E('ΣF'+S('','y')+' = 0 → N'+S('','piso')+' = W'+(per?' + P':'')+' = <b>'+n(N)+' N</b>')+
+      E('ΣF'+S('','x')+' = 0 → f'+S('','piso')+' = F'+S('','pared')+' = <b>'+n(Fp)+' N</b>')+
+      E('Coeficiente de fricción mínimo: μ = '+FR('f','N')+' = '+FR(n(Fp),n(N))+' = <b>'+n(Fp/N)+'</b>');
+  }
+  // 3) Viga con bisagra (o articulada) sostenida por un cable inclinado
+  else if(/bisagra|articulad|gozne|pivote|empotrad/.test(low)&&/cable|cuerda|tirante|soga|cadena/.test(low)&&A_.length&&L_.length){
+    const Lo=L_.reduce((a,b)=>b.v>a.v?b:a),L=Lo.v,W=pesoViga?pesoViga.F:0,th=ang(A_[0]),
+      cargas=F.filter(f=>f!==pesoViga).map(f=>{const l=cerca(f,L_.filter(x=>x!==Lo));return{...f,x:l?l.v:L,sup:!l}}),
+      sn=Math.sin(th*r),cs=Math.cos(th*r),M=W*L/2+cargas.reduce((a,c)=>a+c.F*c.x,0),T=M/(L*sn),Ax=T*cs,Ay=W+cargas.reduce((a,c)=>a+c.F,0)-T*sn;
+    tipo='Equilibrio de cuerpo rígido: viga con bisagra y cable';
+    datos.push('Viga: L = '+n(L)+' m, peso '+S('W','v')+' = '+n(W)+' N en su centro ('+n(L/2)+' m)'+(ligera?' (ligera)':''),...cargas.map(c=>'Carga de '+n(c.F)+' N'+c.nota+' a '+n(c.x)+' m de la bisagra'+(c.sup?' (no dicen dónde: supuse en el extremo)':'')),'Cable en el extremo B (a '+n(L)+' m), formando '+n(th)+'° con la viga');
+    h=H('1) Torques respecto a la bisagra A (antihorario +): ahí '+S('A','x')+' y '+S('A','y')+' no hacen torque')+
+      E('(T·sen '+n(th)+'°)('+n(L)+' m)'+(W?' − ('+n(W)+' N)('+n(L/2)+' m)':'')+cargas.map(c=>' − ('+n(c.F)+' N)('+n(c.x)+' m)').join('')+' = 0')+
+      E(n(L*sn)+'·T = '+n(M)+' → T = '+FR(n(M),n(L*sn))+' = <b>'+n(T)+' N</b>')+
+      H('2) Fuerzas: ΣF = 0')+E('Eje x: '+S('A','x')+' − T·cos '+n(th)+'° = 0 → '+S('A','x')+' = ('+n(T)+')('+n(cs)+') = <b>'+n(Ax)+' N</b>')+
+      E('Eje y: '+S('A','y')+' + T·sen '+n(th)+'° − '+n(W+cargas.reduce((a,c)=>a+c.F,0))+' = 0 → '+S('A','y')+' = <b>'+n(Ay)+' N</b>')+
+      (Ay<0?'<p>'+S('A','y')+' salió negativa: la bisagra jala hacia abajo.</p>':'');
+  }
+  // 4) Sube y baja apoyado en su centro
+  else if(/sube y baja|subibaja|balanc[ií]n/.test(low)&&F.filter(f=>f!==pesoViga).length>=2){
+    const Lo=L_.length?L_.reduce((a,b)=>b.v>a.v?b:a):null,L=Lo?Lo.v:null,[p1,p2]=F.filter(f=>f!==pesoViga),
+      l1=cerca(p1,L_.filter(x=>x!==Lo)),d1=l1?l1.v:(L&&/extremo|punta|orilla/.test(low)?L/2:null);
+    if(d1==null)return null;
+    const d2=p1.F*d1/p2.F;
+    tipo='Equilibrio de cuerpo rígido: sube y baja (pivote en el centro)';
+    datos.push('Persona 1: '+n(p1.F)+' N'+p1.nota+' a '+n(d1)+' m del centro'+(l1?'':' (en un extremo: L/2)'),'Persona 2: '+n(p2.F)+' N'+p2.nota+' (su distancia es la incógnita)','El peso de la tabla cae en el pivote: no hace torque');
+    h=H('Torques respecto al pivote (centro)')+E('('+n(p1.F)+' N)('+n(d1)+' m) − ('+n(p2.F)+' N)·d = 0')+E('d = '+FR(n(p1.F*d1),n(p2.F))+' = <b>'+n(d2)+' m</b> del centro, al otro lado')+
+      (L&&d2>L/2?'<p>Ojo: esa distancia es mayor que media tabla ('+n(L/2)+' m): no se puede equilibrar.</p>':'');
+  }
+  // 5) Viga o tabla sobre dos apoyos (o cargada por dos personas)
+  else if(L_.length){
+    const Lo=L_.reduce((a,b)=>b.v>a.v?b:a),L=Lo.v,W=pesoViga?pesoViga.F:0,
+      APOYO=/aplica|ejerce|soporta|sostiene|levanta|aguanta|reacci|empuja hacia arriba|fuerza hacia arriba|fuerza de/,
+      sopF=F.filter(f=>f!==pesoViga&&APOYO.test(antes(f.i,45))),cargas=F.filter(f=>f!==pesoViga&&!sopF.includes(f)),
+      sepO=L_.find(l=>/separad|distancia entre|entre s[ií]/.test(antes(l.i,40))),
+      sim_=/sim[eé]tric/.test(low)&&sepO,a=sim_?(L-sepO.v)/2:0,b=sim_?(L+sepO.v)/2:L,
+      pos=f=>{const l=cerca(f,L_.filter(x=>x!==Lo&&x!==sepO));return l?l.v:/extremo/.test(despues(f.j,40)+antes(f.i,40))?L:null};
+    datos.push('Viga: L = '+n(L)+' m, peso W = '+n(W)+' N en su centro ('+n(L/2)+' m)'+(ligera?' (ligera)':pesoViga?'':' (no encontré su peso: 0)'),
+      'Apoyos: A en x = '+n(a)+' m y B en x = '+n(b)+' m'+(sim_?' (simétricos, separados '+n(sepO.v)+' m)':' (en los extremos)'));
+    const fA=(Wv,P,x)=>Wv+P-(Wv*(L/2-a)+P*(x-a))/(b-a),fB=(Wv,P,x)=>(Wv*(L/2-a)+P*(x-a))/(b-a);
+    if(sopF.length===1&&!cargas.length){ // una persona en un extremo: ¿dónde sostiene la otra?
+      const FA=sopF[0].F,FB=W-FA,d=W*L/2/FB;tipo='Equilibrio de cuerpo rígido: viga cargada por dos personas';
+      datos.push('Persona en el extremo A: '+n(FA)+' N hacia arriba');
+      h=H('Fuerzas: ΣF'+S('','y')+' = 0')+E(n(FA)+' + '+S('F','B')+' − '+n(W)+' = 0 → <b>'+S('F','B')+' = '+n(FB)+' N</b>')+
+        H('Torques respecto a A (ahí '+S('F','A')+' no hace torque)')+E(S('F','B')+'·d − W·'+FR('L','2')+' = 0 → '+n(FB)+'·d = ('+n(W)+')('+n(L/2)+')')+E('d = '+FR(n(W*L/2),n(FB))+' = <b>'+n(d)+' m</b> desde el extremo A');
+      sim={L,W,P:0,x:L/2,a:0,b:Math.min(d,L)}}
+    else if(sopF.length>=2&&!cargas.length){ // dos apoyos con fuerza conocida: ¿cuánto pesa la carga y dónde está?
+      const [FA,FB]=sopF.map(f=>f.F),P=FA+FB-W,x=(FB*L-W*L/2)/P;tipo='Equilibrio de cuerpo rígido: carga desconocida sobre una viga';
+      datos.push('Extremo A: '+n(FA)+' N hacia arriba; extremo B: '+n(FB)+' N hacia arriba');
+      h=H('Fuerzas: ΣF'+S('','y')+' = 0')+E(n(FA)+' + '+n(FB)+' − '+n(W)+' − P = 0 → <b>P = '+n(P)+' N</b>')+
+        H('Torques respecto a A')+E('('+n(FB)+')('+n(L)+')'+(W?' − ('+n(W)+')('+n(L/2)+')':'')+' − ('+n(P)+')·x = 0 → x = '+FR(n(FB*L-W*L/2),n(P))+' = <b>'+n(x)+' m</b> desde A');
+      sim={L,W,P,x,a:0,b:L}}
+    else if(cargas.length===1){
+      const c=cargas[0],P=c.F,x=pos(c);datos.push('Carga: '+n(P)+' N'+c.nota+(x!=null?' en x = '+n(x)+' m':' (posición variable x)'));
+      if(x==null||/inclin|vuelc|volte|levant|ladee/.test(low)){ // la carga se mueve: reacciones en función de x y punto de vuelco
+        const xt=b+W*(b-L/2)/P;tipo='Equilibrio de cuerpo rígido: viga sobre dos apoyos con una carga que se mueve';
+        h=H('Torques respecto a A (antihorario +), con la carga en una posición x')+E(S('F','B')+'·('+n(b-a)+') − ('+n(W)+')('+n(L/2-a)+') − ('+n(P)+')(x − '+n(a)+') = 0')+
+          E(S('F','B')+'(x) = '+FR(n(W*(L/2-a)-P*a)+' + '+n(P)+'x',n(b-a))+' = '+n((W*(L/2-a)-P*a)/(b-a))+' + '+n(P/(b-a))+'x')+
+          E(S('F','A')+'(x) = '+n(W+P)+' − '+S('F','B')+'(x) = '+n(W+P-(W*(L/2-a)-P*a)/(b-a))+' − '+n(P/(b-a))+'x')+
+          H('¿Hasta dónde puede ir sin que la viga se incline? Cuando '+S('F','A')+' = 0')+E(S('F','A')+'(x) = 0 → x = '+FR(n(W+P-(W*(L/2-a)-P*a)/(b-a)),n(P/(b-a)))+' = <b>'+n(xt)+' m</b>')+
+          '<p>Eso es <b>'+n(xt-b)+' m</b> después de B'+(xt>L?' — más allá del extremo de la viga ('+n(L)+' m): llega hasta el final sin que se incline.':'.')+'</p>';
+        sim={L,W,P,x:Math.min(xt,L),a,b}}
+      else{const FB=fB(W,P,x),FA=fA(W,P,x);tipo='Equilibrio de cuerpo rígido: viga sobre dos apoyos';
+        h=H('Torques respecto al apoyo A')+E(S('F','B')+'·('+n(b-a)+')'+(W?' − ('+n(W)+')('+n(L/2-a)+')':'')+' − ('+n(P)+')('+n(x-a)+') = 0 → <b>'+S('F','B')+' = '+n(FB)+' N</b>')+
+          H('Fuerzas: ΣF'+S('','y')+' = 0')+E(S('F','A')+' = '+n(W)+' + '+n(P)+' − '+n(FB)+' = <b>'+n(FA)+' N</b>')+
+          (FA<0||FB<0?'<p>Una reacción salió negativa: ese apoyo tiene que jalar hacia abajo (si solo apoya, la viga se voltea).</p>':'');
+        sim={L,W,P,x,a,b}}}
+    else return null}
+  else return null;
+  return{tipo,datos,h,sim}}
 function pasos1Dinv(m1,v1,m2,v2,I){
   const n=x=>String(+(Math.abs(x)<5e-10?0:x).toFixed(4)).replace('-','−'),E=s=>'<div class="ec">'+s+'</div>',H=t=>'<p class="ech">'+t+'</p>',M=m1+m2,g=9.8;
   let h='',vf=I.vf;
@@ -819,7 +931,7 @@ function analizar(){
   const masses=nums.filter(n=>n.u.startsWith('kg')).map(n=>n.v),vels=nums.filter(n=>n.u.startsWith('m/s')).map(n=>n.v),angs=nums.filter(n=>n.u==='°').map(n=>n.v);
   let tipo,plan,go=null;
   if(k.masa.length){tipo='Masa variable (cohete o similar)';plan=['Este tipo quedó fuera de tu temario. Pregúntale a tu profe si entra.']}
-  else if(k.equi.length&&!k.ineq.length&&!vels.length){tipo='Equilibrio de un cuerpo rígido';
+  else if(k.equi.length&&!vels.length&&!(k.pend.length&&!/sube y baja|subibaja/.test(t))&&!/cho[cq]|colisi|incrust|impact|bala|dispar/.test(t)){tipo='Equilibrio de un cuerpo rígido';
     plan=['Dibuja el diagrama de cuerpo libre: todas las fuerzas con flecha y su punto de aplicación (el peso de algo uniforme va en su centro).','Escribe ΣFₓ = 0 y ΣF_y = 0.','Elige un pivote donde haya una fuerza desconocida y escribe Στ = 0 (antihorario +, horario −).','Resuelve. Si una fuerza sale negativa, apunta al revés de como la dibujaste.'];
     if(k.equi.some(w=>['escalera','cable','puntal','bisagra'].includes(w)))plan.push('Ojo: escaleras, cables inclinados y bisagras tienen fuerzas con componente horizontal. Usa ΣFₓ = 0 también.');
     go='equilibrio'}
@@ -844,6 +956,7 @@ function analizar(){
   {const ms=nums.filter(n=>n.u.startsWith('kg')),q=/(?:otr[oa]s? )?(?:id[eé]ntic[oa]|de (?:igual|la misma) masa|igual(?:es)? en masa)/i.exec(raw); // «choca con otra idéntica»
    if((go==='choque-1d'||go==='choque-2d')&&ms.length===1&&q){nums.push({v:ms[0].v,u:'kg (igual a la del otro)',i:q.index,j:q.index+q[0].length});nums.sort((a,b)=>a.i-b.i)}}
   if((go==='choque-1d'||go==='choque-2d')&&nums.filter(n=>n.u.startsWith('kg')).length<2)nums.forEach(n=>{if(n.u==='n'){n.v/=9.8;n.u='kg (de N: m = W/g)'}}); // dan el peso en vez de la masa
+  const EQ=go==='equilibrio'?resolverEq(raw,nums):null;if(EQ)tipo=EQ.tipo;
   const B=(go==='choque-1d'||go==='choque-2d')?cuerpos(raw,nums):[];
   const D=go==='choque-2d'&&!k.ineq.length&&B.length>=2?despues(raw,nums):null,O=D&&D.who===1?[B[1],B[0]]:B; // O: el cuerpo conocido después va primero (será A en el simulador)
   if(D)tipo='Choque en 2D (conoces cómo sale un cuerpo)';
@@ -876,10 +989,11 @@ function analizar(){
     out+='<div><p class="label">Datos con su signo</p><p style="margin:0 0 6px">'+(go==='choque-1d'?'Convención: derecha / este / norte / arriba = <b>+</b>; izquierda / oeste / sur / abajo = <b>−</b>.':'Ángulos desde el este (+x) girando hacia el norte: este 0°, norte 90°, oeste 180°, sur 270°.')+'</p><ul style="margin:0;padding-left:20px">'+fila(B[0],'A')+fila(B[1],'B')+
       (D1?'<li><b>Después:</b> cuerpo '+(D1.who?'B':'A')+', '+(D1.who?'VfB':'VfA')+' = <b>'+(D1.u<0?'−':'+')+num(Math.abs(D1.u))+' m/s</b> ← '+(D1.txt?'dice «'+esc(D1.txt)+'», entonces '+(D1.u<0?'<b>negativa</b>':'positiva'):'no encontré dirección, supuse positiva')+'</li>':'')+
       (D?'<li><b>Después:</b> el cuerpo '+(D.who?'B':'A')+' sale a '+num(D.u)+' m/s, <b>θ = '+num(D.b)+'°</b> ← dice «'+esc(D.txt)+'»'+(D.who?' (en el simulador lo pongo como cuerpo A)':'')+'</li>':'')+'</ul></div>';
-  } else out+='<div><p class="label">Datos encontrados (ya en unidades SI)</p><div class="found">'+(nums.length?nums.map(n=>'<span>'+num(n.v)+' '+esc(n.u)+'</span>').join(''):'<span>Sin números con unidades</span>')+'</div></div>';
+  } else if(EQ)out+='<div><p class="label">Datos que usé (revisa que sean los del enunciado)</p><ul style="margin:0;padding-left:20px">'+EQ.datos.map(d=>'<li>'+esc(d)+'</li>').join('')+'</ul></div>';
+  else out+='<div><p class="label">Datos encontrados (ya en unidades SI)</p><div class="found">'+(nums.length?nums.map(n=>'<span>'+num(n.v)+' '+esc(n.u)+'</span>').join(''):'<span>Sin números con unidades</span>')+'</div></div>';
   out+='<div><p class="label">Plan para resolverlo</p><ol class="steps">'+plan.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ol></div>';
   /* Solución con números, escondida para que primero lo intentes */
-  const sol=[];let solH='';
+  const sol=[];let solH=EQ?EQ.h:'';
   if(B.length>=2&&go==='choque-1d'){const[m1,m2]=[B[0].m,B[1].m],[v1,v2]=B.map(c=>c.sign*c.mag),M=m1+m2,P=m1*v1+m2*v2,s_=x=>x<0?'('+num(x)+')':num(x);
     if(INV){const r=pasos1Dinv(m1,B[0].desconocida?null:v1,m2,B[1].desconocida?null:v2,INV);solH=r.h;B[INV.who].mag=Math.abs(r.v0);B[INV.who].sign=r.v0<0?-1:1}
     else if(B.some(c=>c.desconocida)){}
@@ -890,13 +1004,14 @@ function analizar(){
   if(B.length>=2&&go==='choque-2d'&&k.ineq.length)solH=pasos2D(B[0].m,B[0].mag,B[0].ang,B[1].m,B[1].mag,B[1].ang);
   else if(D)solH=pasos2D(O[0].m,O[0].mag,O[0].ang,O[1].m,O[1].mag,O[1].ang,D.u,D.b);
   if(sol.length||solH)out+='<details class="sol"><summary>Ver la solución con estos números (intenta tú primero)</summary>'+solH+(sol.length?'<ol class="steps">'+sol.map(x=>'<li>'+x+'</li>').join('')+'</ol>':'')+'</details>';
-  if(B.length>=2)out+='<div class="row"><button class="b p" id="an-sim">Llevar datos al simulador</button><span style="font-size:13px;color:var(--muted)">Si algún signo no cuadra con el enunciado, corrígelo allá.</span></div>';
+  if(B.length>=2||EQ?.sim)out+='<div class="row"><button class="b p" id="an-sim">Llevar datos al simulador</button><span style="font-size:13px;color:var(--muted)">Si algún signo no cuadra con el enunciado, corrígelo allá.</span></div>';
   else if(go)out+='<div class="row"><a class="b" id="an-ir" style="text-decoration:none" href="#'+go+'">Ir al simulador de '+(go==='equilibrio'?'equilibrio':'choques')+'</a></div>';
   $('an-out').innerHTML=out;
   const ir=$('an-ir');if(ir)ir.onclick=ev=>{ev.preventDefault();goView(go);scrollTo(0,0)};
   const bt=$('an-sim');if(bt)bt.onclick=()=>{
     if(go==='choque-1d'){let[c1,c2]=B.map(c=>({m:c.m,v:c.sign*c.mag}));if(c1.v<c2.v)[c1,c2]=[c2,c1]; // el que va más a la derecha se dibuja a la izquierda para que choquen
       LOAD['1d']({m1:c1.m,v1:c1.v,m2:c2.m,v2:c2.v,e:D1?Math.min(1,Math.max(0,eDe(B,D1))):k.elas.length&&!k.ineq.length?1:0});goView('choque-1d')}
+    else if(go==='equilibrio'){LOAD.eq(EQ.sim);goView('equilibrio')}
     else{LOAD['2d'](D?{mode:'s',m1:O[0].m,v1:O[0].mag,a1:O[0].ang,m2:O[1].m,v2:O[1].mag,a2:O[1].ang,u1:D.u,b1:D.b}:{mode:'p',m1:B[0].m,v1:B[0].mag,a1:B[0].ang,m2:B[1].m,v2:B[1].mag,a2:B[1].ang});goView('choque-2d')}
     scrollTo(0,0)};
 }
