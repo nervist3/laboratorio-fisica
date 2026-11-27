@@ -95,6 +95,9 @@ textarea{font-family:var(--body);min-height:130px;resize:vertical}
 .svgbox{overflow-x:auto;background:var(--bg);border-radius:8px}
 svg text{font-family:var(--body);font-size:12px;fill:var(--muted)}
 svg .strong{fill:var(--ink);font-weight:600;font-size:13px}
+svg .sm{font-size:10.5px}
+svg .num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.cap{margin:0;font-size:13px;color:var(--muted)}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
 .legend span::before{content:"";display:inline-block;width:12px;height:3px;margin-right:6px;vertical-align:middle;background:var(--k)}
 .view[hidden]{display:none!important}
@@ -112,7 +115,14 @@ footer{color:var(--muted);font-size:12.5px;margin-top:28px}
   nav a{white-space:nowrap;font-size:13px;padding:6px 11px}
   .card{padding:12px}
   .svgbox svg{min-width:0!important}
-  .svgbox svg text{font-size:24px}
+  .svgbox svg text{font-size:22px}
+  .svgbox svg text.sm{font-size:19px}
+  .svgbox svg text.strong{font-size:23px}
+  /* dibujos con mucho detalle: ancho natural y se desliza de lado dentro de su caja */
+  .svgbox svg.ancho{min-width:620px!important}
+  .svgbox svg.ancho text{font-size:12.5px}
+  .svgbox svg.ancho text.sm{font-size:11px}
+  .svgbox svg.ancho text.strong{font-size:13.5px}
   .ec{font-size:15px}
   .legend{font-size:12px;gap:8px}
 }
@@ -149,25 +159,9 @@ footer{color:var(--muted);font-size:12.5px;margin-top:28px}
     </div>
     <div class="slide"><span>Pegados (e = 0)</span><input type="range" id="s1-e" min="0" max="1" step="0.05" value="0" aria-label="Coeficiente de restitución"><span>Elástico (e = 1)</span><b id="s1-eo"></b></div>
     <div class="row"><button class="b p" id="s1-play">Reproducir choque</button><span class="pill" id="s1-tipo"></span></div>
-    <div class="svgbox"><svg viewBox="0 0 680 160" width="100%" style="min-width:520px;display:block" role="img" aria-label="Animación de dos bloques en un riel">
-      <defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
-      <line x1="0" y1="126" x2="680" y2="126" stroke="var(--muted)" stroke-width="1"/>
-      <text x="670" y="148" text-anchor="end">+ positivo hacia la derecha →</text>
-      <rect id="s1-b1" y="86" height="40" rx="4" fill="var(--c1s)" stroke="var(--c1)" stroke-width="1.5"/>
-      <rect id="s1-b2" y="86" height="40" rx="4" fill="var(--c2s)" stroke="var(--c2)" stroke-width="1.5"/>
-      <text id="s1-t1" class="strong" y="110" text-anchor="middle">A</text>
-      <text id="s1-t2" class="strong" y="110" text-anchor="middle">B</text>
-      <line id="s1-a1" y1="66" y2="66" stroke="var(--c1)" stroke-width="2.5" marker-end="url(#ar)"/>
-      <line id="s1-a2" y1="66" y2="66" stroke="var(--c2)" stroke-width="2.5" marker-end="url(#ar)"/>
-      <text id="s1-l1" y="50" text-anchor="middle"></text><text id="s1-l2" y="50" text-anchor="middle"></text>
-      <text id="s1-st" x="12" y="22"></text>
-    </svg></div>
-    <div class="bars">
-      <span>Momento antes</span><div class="bar" id="s1-pb" style="background:var(--mom)"></div><span id="s1-pbv"></span>
-      <span>Momento después</span><div class="bar" id="s1-pa" style="background:var(--mom)"></div><span id="s1-pav"></span>
-      <span>Energía K antes</span><div class="bar" id="s1-kb" style="background:var(--en)"></div><span id="s1-kbv"></span>
-      <span>Energía K después</span><div class="bar" id="s1-ka" style="background:var(--en)"></div><span id="s1-kav"></span>
-    </div>
+    <div class="svgbox"><svg id="s1-svg" class="ancho" viewBox="0 0 680 200" width="100%" style="min-width:520px;display:block" role="img" aria-label="Animación del choque en un riel con regla en metros"></svg></div>
+    <p class="cap">Cada sombra es la posición cada 0.15 s, como en una foto estroboscópica. La flecha de cada carro mide lo que recorre en 0.5 s. La regla está en metros, con x = 0 en el punto de contacto.</p>
+    <div class="svgbox"><svg id="s1-pk" class="ancho" viewBox="0 0 680 262" width="100%" style="min-width:520px;display:block" role="img" aria-label="Momento y energía antes y después del choque"></svg></div>
     <div class="eq" id="s1-eq"></div>
   </div>
 </section>
@@ -204,7 +198,7 @@ footer{color:var(--muted);font-size:12.5px;margin-top:28px}
     <div class="svgbox"><svg viewBox="0 0 680 340" width="100%" style="min-width:420px;display:block" role="img" aria-label="Animación del choque en 2D visto desde arriba">
       <g stroke="var(--line)" stroke-width="1"><line x1="620" y1="22" x2="620" y2="78"/><line x1="592" y1="50" x2="648" y2="50"/></g>
       <g font-size="12" text-anchor="middle" fill="var(--muted)"><text x="620" y="16">N</text><text x="620" y="92">S</text><text x="658" y="54">E</text><text x="582" y="54">O</text></g>
-      <line id="s2-inA" stroke="var(--c1)" stroke-width="2" stroke-dasharray="3 6" opacity=".7" marker-end="url(#ar2)"/>
+      <g id="s2-gh"></g><line id="s2-inA" stroke="var(--c1)" stroke-width="2" stroke-dasharray="3 6" opacity=".7" marker-end="url(#ar2)"/>
       <line id="s2-inB" stroke="var(--c2)" stroke-width="2" stroke-dasharray="3 6" opacity=".7" marker-end="url(#ar2)"/>
       <line id="s2-outA" stroke="var(--c1)" stroke-width="2" stroke-dasharray="8 5" marker-end="url(#ar2)"/>
       <line id="s2-outB" stroke="var(--c2)" stroke-width="2" stroke-dasharray="8 5" marker-end="url(#ar2)"/>
@@ -230,7 +224,7 @@ footer{color:var(--muted);font-size:12.5px;margin-top:28px}
       <line id="s2-p1" stroke="var(--c1)" stroke-width="3" marker-end="url(#ar2)"/>
       <line id="s2-p2o" stroke="var(--c2)" stroke-width="3" marker-end="url(#ar2)"/>
       <line id="s2-pt" stroke="var(--mom)" stroke-width="3.5" marker-end="url(#ar2)"/>
-      <line id="s2-cx" stroke="var(--mom)" stroke-width="6" opacity=".25" stroke-linecap="round"/>
+      <g id="s2-grid"></g><line id="s2-cx" stroke="var(--mom)" stroke-width="6" opacity=".25" stroke-linecap="round"/>
       <path id="s2-arc" fill="none" stroke="var(--en)" stroke-width="2"/><text id="s2-tarc" font-size="13" fill="var(--en)"></text>
       <text id="s2-tcx" font-size="12.5" fill="var(--mom)"></text><text id="s2-tcy" font-size="12.5" fill="var(--mom)"></text>
       <text id="s2-lq1" font-size="12.5" fill="var(--c1)"></text><text id="s2-lq2" font-size="12.5" fill="var(--c2)"></text>
@@ -263,20 +257,9 @@ footer{color:var(--muted);font-size:12.5px;margin-top:28px}
     <div class="slide"><span style="min-width:110px">Posición carga</span><input type="range" id="s3-x" min="0" max="1" step="any" value="0.5" aria-label="Posición de la carga"><b id="s3-xo"></b></div>
     <div class="slide"><span style="min-width:110px">Apoyo A</span><input type="range" id="s3-a" min="0" max="1" step="any" value="0" aria-label="Posición del apoyo A"><b id="s3-ao"></b></div>
     <div class="slide"><span style="min-width:110px">Apoyo B</span><input type="range" id="s3-b" min="0" max="1" step="any" value="0.8" aria-label="Posición del apoyo B"><b id="s3-bo"></b></div>
-    <div class="svgbox"><svg viewBox="0 0 680 300" width="100%" style="min-width:460px;display:block" role="img" aria-label="Diagrama de cuerpo libre de la tabla">
-      <defs><marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
-      <rect x="80" y="140" width="520" height="14" rx="3" fill="var(--line)" stroke="var(--muted)" stroke-width="1"/>
-      <polygon id="s3-sa" fill="var(--oks)" stroke="var(--ok)"/><polygon id="s3-sb" fill="var(--oks)" stroke="var(--ok)"/>
-      <rect id="s3-box" y="112" width="34" height="28" rx="3" fill="var(--c2s)" stroke="var(--c2)"/>
-      <line id="s3-fW" stroke="var(--muted)" stroke-width="2.5" marker-end="url(#ar3)"/>
-      <line id="s3-fP" stroke="var(--c2)" stroke-width="2.5" marker-end="url(#ar3)"/>
-      <line id="s3-fA" stroke-width="2.5" marker-end="url(#ar3)"/>
-      <line id="s3-fB" stroke-width="2.5" marker-end="url(#ar3)"/>
-      <text id="s3-tW" text-anchor="middle"></text><text id="s3-tP" text-anchor="middle"></text>
-      <text id="s3-tA" class="strong" text-anchor="middle"></text><text id="s3-tB" class="strong" text-anchor="middle"></text>
-      <text x="80" y="128" text-anchor="middle">0</text><text id="s3-tL" x="600" y="128" text-anchor="middle"></text>
-    </svg></div>
-    <div class="legend"><span style="--k:var(--muted)">Peso de la tabla (en el centro)</span><span style="--k:var(--c2)">Carga</span><span style="--k:var(--ok)">Reacción hacia arriba</span><span style="--k:var(--bad)">Reacción hacia abajo</span></div>
+    <div class="svgbox"><svg id="s3-svg" class="ancho" viewBox="0 0 680 330" width="100%" style="min-width:460px;display:block" role="img" aria-label="Diagrama de cuerpo libre de la tabla, a escala"></svg></div>
+    <div class="legend"><span style="--k:var(--muted)">Peso de la tabla (en su centro)</span><span style="--k:var(--c2)">Carga</span><span style="--k:var(--ok)">Apoyo que empuja hacia arriba</span><span style="--k:var(--bad)">Apoyo que jala hacia abajo</span></div>
+    <p class="cap">Las flechas están a escala (mira la barra de escala). Abajo, cada cota es el brazo de palanca de esa fuerza medido desde el apoyo A, que es el punto donde se toman los torques.</p>
     <div class="eq" id="s3-eq"></div>
   </div>
 </section>
@@ -678,10 +661,8 @@ function s1upd(){
   S1=s1calc();const{m1,v1,m2,v2,e,u1,u2,P,Pa,Kb,Ka}=S1;$('s1-eo').textContent='e = '+f(e);
   const t=$('s1-tipo');t.classList.toggle('warn',!S1.ok||!S1.hit);
   t.textContent=!S1.ok?'Las masas deben ser mayores que 0':!S1.hit?'No chocan: el cuerpo A no alcanza al B (necesitas V0A > V0B)':e==1?'Elástico: se conservan p y K':e==0?'Perfectamente inelástico: quedan pegados':'Inelástico: se conserva p, se pierde parte de K';
-  if(!S1.ok){$('s1-eq').textContent='';return}
-  const mp=Math.max(Math.abs(P),Math.abs(Pa),1e-12),mk=Math.max(Kb,1e-12);
-  $('s1-pb').style.width=Math.abs(P)/mp*100+'%';$('s1-pa').style.width=Math.abs(Pa)/mp*100+'%';$('s1-kb').style.width='100%';$('s1-ka').style.width=(S1.hit?Ka:Kb)/mk*100+'%';
-  $('s1-pbv').textContent=f(P,3)+' kg·m/s';$('s1-pav').textContent=f(S1.hit?Pa:P,3)+' kg·m/s';$('s1-kbv').textContent=f(Kb,3)+' J';$('s1-kav').textContent=f(S1.hit?Ka:Kb,3)+' J';
+  if(!S1.ok){$('s1-eq').textContent='';s1draw(0);s1charts();return}
+  s1charts();
   let h='<b>1) El momento se conserva</b><br>mA·V0A + mB·V0B = '+f(m1,3)+'·'+sg(v1)+' + '+f(m2,3)+'·'+sg(v2)+' = '+f(P,3)+' kg·m/s<br>';
   if(!S1.hit)h+='Con estas velocidades no hay choque.';
   else{ h=pasos1D(m1,v1,m2,v2,e);
@@ -690,14 +671,60 @@ function s1upd(){
 }
 function s1geo(){const{m1,m2,v1,v2,u1,u2}=S1,mx=Math.max(m1,m2),w1=30+50*m1/mx,w2=30+50*m2/mx,vm=Math.max(Math.abs(v1),Math.abs(v2),Math.abs(u1),Math.abs(u2),1e-9),s=110/vm,T=1.2;
   return{w1,w2,s,T,c1:340-w1/2-v1*s*T,c2:340+w2/2-v2*s*T}}
-function s1draw(t){if(!S1.ok)return;const{v1,v2,u1,u2}=S1,G=s1geo();let x1,x2,a,b,st;
-  if(!S1.hit){x1=220;x2=460;a=v1;b=v2;st=''}
-  else if(t<G.T){x1=G.c1+v1*G.s*t;x2=G.c2+v2*G.s*t;a=v1;b=v2;st='Antes del choque'}
-  else{x1=340-G.w1/2+u1*G.s*(t-G.T);x2=340+G.w2/2+u2*G.s*(t-G.T);a=u1;b=u2;st='Después del choque'}
-  $('s1-b1').setAttribute('x',x1-G.w1/2);$('s1-b1').setAttribute('width',G.w1);$('s1-t1').setAttribute('x',x1);
-  $('s1-b2').setAttribute('x',x2-G.w2/2);$('s1-b2').setAttribute('width',G.w2);$('s1-t2').setAttribute('x',x2);
-  const ar=(id,l,x,v)=>{const L=v*G.s*.45;$(id).setAttribute('x1',x);$(id).setAttribute('x2',x+L);$(id).style.opacity=Math.abs(L)<3?0:1;$(l).setAttribute('x',x);$(l).textContent=f(v)+' m/s'};
-  ar('s1-a1','s1-l1',x1,a);ar('s1-a2','s1-l2',x2,b);$('s1-l2').style.display=S1.hit&&S1.e==0&&t>=G.T?'none':''; /* pegados: una sola etiqueta */$('s1-st').textContent=st}
+/* números cortos para los dibujos: 2.5, −162.5 (signo tipográfico) */
+const nf=(x,d=2)=>String(+(Math.abs(x)<5e-10?0:x).toFixed(d)).replace('-','−'),sgn=(x,d=2)=>(x>0?'+':'')+nf(x,d);
+/* paso «bonito» (1, 2 o 5 × 10ⁿ) para reglas y cuadrículas */
+const pasoBonito=min=>{const p=10**Math.floor(Math.log10(min||1));return[1,2,5,10].map(k=>k*p).find(v=>v>=min)};
+const DEF_FLECHA=id=>'<defs><marker id="'+id+'" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="context-stroke" stroke="none"/></marker></defs>';
+function s1draw(t){const svg=$('s1-svg');if(!S1.ok){svg.innerHTML='';return}
+  const{m1,m2,v1,v2,u1,u2,e,hit}=S1,G=s1geo(),T=G.T,peg=hit&&e==0;
+  const pos=tt=>!hit?[220,460]:tt<T?[G.c1+v1*G.s*tt,G.c2+v2*G.s*tt]:[340-G.w1/2+u1*G.s*(tt-T),340+G.w2/2+u2*G.s*(tt-T)];
+  const vel=tt=>!hit||tt<T?[v1,v2]:[u1,u2],[x1,x2]=pos(t),[a,b]=vel(t),Y=114,Hh=36;
+  let h=DEF_FLECHA('ar1');
+  // regla en metros: x = 0 en el contacto; px por metro = G.s (x = v·t)
+  const st=pasoBonito(48/G.s);h+='<rect x="8" y="150" width="664" height="7" rx="3.5" fill="var(--line)"/>';
+  for(let k=Math.ceil((8-340)/(st*G.s));340+k*st*G.s<=672;k++){const X=340+k*st*G.s;h+='<line x1="'+X+'" y1="160" x2="'+X+'" y2="'+(k?166:170)+'" stroke="var(--muted)" stroke-width="1"/>'+(k%2===0||st*G.s>70?'<text class="sm num" x="'+X+'" y="182" text-anchor="middle">'+nf(k*st)+'</text>':'')}
+  h+='<text class="sm" x="672" y="196" text-anchor="end">x (m)</text>';
+  if(hit)h+='<line x1="340" y1="40" x2="340" y2="150" stroke="var(--muted)" stroke-dasharray="2 4" opacity=".6"/><text class="sm" x="346" y="46">contacto</text>';
+  // sombras estroboscópicas cada 0.15 s
+  for(let tt=0;hit&&tt<t-0.01;tt+=0.15){const[g1,g2]=pos(tt);
+    h+='<rect x="'+(g1-G.w1/2)+'" y="'+Y+'" width="'+G.w1+'" height="'+Hh+'" rx="5" fill="none" stroke="var(--c1)" opacity=".28"/>'+
+       '<rect x="'+(g2-G.w2/2)+'" y="'+Y+'" width="'+G.w2+'" height="'+Hh+'" rx="5" fill="none" stroke="var(--c2)" opacity=".28"/>'}
+  // carros
+  const carro=(x,w,c,cs,l)=>'<rect x="'+(x-w/2)+'" y="'+Y+'" width="'+w+'" height="'+Hh+'" rx="5" fill="var('+cs+')" stroke="var('+c+')" stroke-width="1.8"/><line x1="'+(x-w/2+6)+'" y1="'+(Y+Hh-6)+'" x2="'+(x+w/2-6)+'" y2="'+(Y+Hh-6)+'" stroke="var('+c+')" opacity=".35"/><text class="strong" x="'+x+'" y="'+(Y+22)+'" text-anchor="middle">'+l+'</text>';
+  h+=carro(x1,G.w1,'--c1','--c1s','A')+carro(x2,G.w2,'--c2','--c2s','B');
+  // vectores velocidad: largo = recorrido en 0.5 s, con la misma escala que la regla
+  const flecha=(x,v,c,y)=>Math.abs(v*G.s*.5)<4?'':'<line x1="'+x+'" y1="'+y+'" x2="'+(x+v*G.s*.5)+'" y2="'+y+'" stroke="var('+c+')" stroke-width="2.5" marker-end="url(#ar1)"/>';
+  const junto=peg&&t>=T;
+  if(junto){const xc=x1+G.w1/2;h+=flecha(xc,a,'--mom',100)+'<text class="sm" x="'+xc+'" y="70" text-anchor="middle">A+B · '+nf(m1+m2)+' kg</text><text class="strong num" x="'+xc+'" y="88" text-anchor="middle" fill="var(--mom)">v = '+sgn(a)+' m/s</text>'}
+  else{h+=flecha(x1,a,'--c1',100)+flecha(x2,b,'--c2',100);
+    const eA=Math.min(Math.max(x1+G.w1/2,110),672),sB=Math.max(Math.min(x2-G.w2/2,570),8);
+    h+='<text class="sm" x="'+eA+'" y="70" text-anchor="end">A · '+nf(m1)+' kg</text><text class="strong num" x="'+eA+'" y="88" text-anchor="end" style="fill:var(--c1)">'+sgn(a)+' m/s</text>'+
+       '<text class="sm" x="'+sB+'" y="70">B · '+nf(m2)+' kg</text><text class="strong num" x="'+sB+'" y="88" style="fill:var(--c2)">'+sgn(b)+' m/s</text>'}
+  h+='<text class="strong" x="10" y="20">'+(!hit?'Sin choque':t<T?'Antes del choque':'Después del choque')+'</text>'+(hit?'<text class="sm num" x="10" y="36">t = '+nf(Math.min(t,2.6),2)+' s</text>':'');
+  svg.innerHTML=h}
+/* Momento con signo (flechas punta con cola) y energía cinética (barras apiladas), antes y después */
+function s1charts(){const svg=$('s1-pk');if(!S1.ok){svg.innerHTML='';return}
+  const{m1,m2,v1,v2,u1,u2,hit}=S1,pa=[m1*v1,m2*v2],pd=hit?[m1*u1,m2*u2]:pa,P0=pa[0]+pa[1],P1=pd[0]+pd[1],
+    mx=Math.max(Math.abs(pa[0])+Math.abs(pa[1]),Math.abs(pd[0])+Math.abs(pd[1]),1e-9),k=250/mx,Xp=q=>410+q*k;
+  let h=DEF_FLECHA('ar4')+'<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="var(--en)" stroke-width="2"/></pattern></defs>';
+  h+='<text class="strong" x="10" y="18">Momento p = m·v (kg·m/s)</text><text class="sm" x="670" y="18" text-anchor="end">− izquierda · derecha +</text>';
+  h+='<line x1="410" y1="28" x2="410" y2="140" stroke="var(--muted)" stroke-width="1"/><text class="sm num" x="410" y="152" text-anchor="middle">0</text>';
+  const seg=(q0,q1,y,c,w)=>Math.abs(q1-q0)*k<2?'':'<line x1="'+Xp(q0)+'" y1="'+y+'" x2="'+Xp(q1)+'" y2="'+y+'" stroke="var('+c+')" stroke-width="'+w+'" marker-end="url(#ar4)"/>';
+  const fila=(y,p,nom)=>'<text class="sm" x="10" y="'+(y+4)+'">'+nom+'</text>'+seg(0,p[0],y-8,'--c1',4)+seg(p[0],p[0]+p[1],y+2,'--c2',4)+seg(0,p[0]+p[1],y+14,'--mom',5)+
+    '<text class="sm num" x="'+(Xp(p[0]+p[1])+(p[0]+p[1]<0?-10:10))+'" y="'+(y+18)+'" text-anchor="'+(p[0]+p[1]<0?'end':'start')+'" style="fill:var(--mom)">P = '+sgn(p[0]+p[1],3)+'</text>'+
+    '<text class="sm num" x="96" y="'+(y+4)+'"><tspan style="fill:var(--c1)">pA '+sgn(p[0],2)+'</tspan>  <tspan style="fill:var(--c2)">pB '+sgn(p[1],2)+'</tspan></text>';
+  h+=fila(54,pa,'Antes')+fila(112,pd,'Después');
+  h+='<text class="sm" x="10" y="148">'+(Math.abs(P0-P1)<=1e-9*Math.max(1,Math.abs(P0))?'La flecha morada mide lo mismo antes y después: el momento se conserva.':'')+'</text>';
+  // energía
+  const KA=.5*m1*v1*v1,KB=.5*m2*v2*v2,KA2=hit?.5*m1*u1*u1:KA,KB2=hit?.5*m2*u2*u2:KB,K0=KA+KB,K1=KA2+KB2,kk=470/Math.max(K0,K1,1e-9),x0=190;
+  h+='<text class="strong" x="10" y="182">Energía cinética K = ½·m·v² (J)</text>';
+  const barra=(y,a,b,perd,nom,tot)=>'<text class="sm" x="10" y="'+(y+12)+'">'+nom+'</text><text class="sm num" x="96" y="'+(y+12)+'">'+nf(tot,1)+' J</text>'+
+    '<rect x="'+x0+'" y="'+y+'" width="'+a*kk+'" height="16" fill="var(--c1s)" stroke="var(--c1)"/><rect x="'+(x0+a*kk)+'" y="'+y+'" width="'+b*kk+'" height="16" fill="var(--c2s)" stroke="var(--c2)"/>'+
+    (perd>1e-9?'<rect x="'+(x0+(a+b)*kk)+'" y="'+y+'" width="'+perd*kk+'" height="16" fill="url(#hatch)" stroke="var(--en)"/><text class="sm" x="'+Math.min(x0+(a+b+perd/2)*kk,600)+'" y="'+(y+30)+'" text-anchor="middle" style="fill:var(--en)">se pierde '+nf(perd,1)+' J ('+nf(perd/K0*100,1)+'%)</text>':'');
+  h+=barra(194,KA,KB,0,'Antes',K0)+barra(222,KA2,KB2,Math.max(K0-K1,0),'Después',K1);
+  if(Math.abs(K0-K1)<1e-6*Math.max(K0,1))h+='<text class="sm" x="'+(x0+K0*kk)+'" y="'+254+'" text-anchor="end">las dos barras miden igual: elástico</text>';
+  svg.innerHTML=h}
 function s1play(){cancelAnimationFrame(raf1);if(!S1.ok||!S1.hit){s1draw(0);return}
   if(matchMedia('(prefers-reduced-motion: reduce)').matches){s1draw(2.2);return}
   const t0=performance.now(),go=n=>{const t=(n-t0)/1000;s1draw(t);if(t<2.6)raf1=requestAnimationFrame(go)};raf1=requestAnimationFrame(go)}
@@ -721,6 +748,9 @@ function s2scene(t){const g=G2;if(!g)return;
   const P=(v,k)=>[340+v[0]*k*g.s,170-v[1]*k*g.s],bf=t<0,join=!bf&&g.peg,a=P(bf?g.vA:g.uA,t),b=P(bf?g.vB:g.uB,t);
   const put=(c,tx,p,r)=>{$(c).setAttribute('cx',p[0]);$(c).setAttribute('cy',p[1]);$(c).setAttribute('r',r);$(tx).setAttribute('x',p[0]);$(tx).setAttribute('y',p[1])};
   put('s2-bA','s2-tA',a,join?g.rM:g.rA);put('s2-bB','s2-tB',b,g.rB);
+  {let gh='';for(let tt=-1;tt<t-0.01&&t>-1;tt+=0.2){const af=tt<0,jn=!af&&g.peg,qa=P(af?g.vA:g.uA,tt),qb=P(af?g.vB:g.uB,tt); // estela cada 0.2 del recorrido
+    gh+='<circle cx="'+qa[0]+'" cy="'+qa[1]+'" r="'+(jn?g.rM:g.rA)+'" fill="none" stroke="var('+(jn?'--mom':'--c1')+')" opacity=".25"/>'+(jn?'':'<circle cx="'+qb[0]+'" cy="'+qb[1]+'" r="'+g.rB+'" fill="none" stroke="var(--c2)" opacity=".25"/>')}
+   $('s2-gh').innerHTML=gh}
   $('s2-bB').style.display=$('s2-tB').style.display=join?'none':'';$('s2-tA').textContent=join?'A+B':'A';
   $('s2-st').textContent=t<=-1?'Pulsa «Reproducir choque»':bf?'Antes del choque: cada uno en su dirección':g.peg?'Después: salen pegados, juntos':'Después del choque'}
 function s2play(){cancelAnimationFrame(raf2);const t0=performance.now();
@@ -737,6 +767,9 @@ function s2upd(){
   let q1x=0,q1y=0,q2x=Px,q2y=Py;
   if(mode2==='s'){const u1=+$('s2-u1').value,b1=+$('s2-b1').value;q1x=m1*u1*Math.cos(b1*r);q1y=m1*u1*Math.sin(b1*r);q2x=Px-q1x;q2y=Py-q1y}
   const ext=Math.max(Math.abs(p1x)+Math.abs(p2x),Math.abs(p1y)+Math.abs(p2y),Math.abs(q1x)+Math.abs(q2x),Math.abs(q1y)+Math.abs(q2y),1e-12),s=150/ext,X=x=>340+x*s,Y=y=>200-y*s;
+  {const st=pasoBonito(28/s);let g='';for(let k=-Math.floor(310/(st*s));k<=Math.floor(310/(st*s));k++){const xx=X(k*st);if(xx>=30&&xx<=650)g+='<line x1="'+xx+'" y1="24" x2="'+xx+'" y2="376" stroke="var(--line)" stroke-width=".6"/>'}
+   for(let k=-Math.floor(176/(st*s));k<=Math.floor(176/(st*s));k++){const yy=Y(k*st);if(yy>=24&&yy<=376)g+='<line x1="30" y1="'+yy+'" x2="650" y2="'+yy+'" stroke="var(--line)" stroke-width=".6"/>'}
+   $('s2-grid').innerHTML=g+'<text class="sm num" x="34" y="390">1 cuadro = '+nf(st,3)+' kg·m/s</text>'}
   ln('s2-p1',X(0),Y(0),X(p1x),Y(p1y));ln('s2-p2',X(p1x),Y(p1y),X(Px),Y(Py));ln('s2-pt',X(0),Y(0),X(Px),Y(Py));ln('s2-p2o',X(0),Y(0),X(p2x),Y(p2y));
   ln('s2-px',X(Px),Y(0),X(Px),Y(Py));ln('s2-py',X(0),Y(Py),X(Px),Y(Py));
   if(mode2==='s'){ln('s2-q1',X(0),Y(0),X(q1x),Y(q1y));ln('s2-q2',X(q1x),Y(q1y),X(Px),Y(Py));ln('s2-q2o',X(0),Y(0),X(q2x),Y(q2y))}else{['s2-q1','s2-q2','s2-q2o'].forEach(i=>ln(i,0,0,0,0))}
@@ -794,20 +827,45 @@ function s2upd(){
 /* ---------- Simulador equilibrio ---------- */
 function vln(id,x,y1,y2,c){ln(id,x,y1,x,y2);if(c)$(id).setAttribute('stroke',c)}
 function tx(id,x,y,t){const e=$(id);e.setAttribute('x',Math.min(Math.max(x,46),634));e.setAttribute('y',y);e.textContent=t}
+/* Diagrama de cuerpo libre: viga, regla en m, fuerzas a una misma escala, brazos de palanca desde A */
+function s3draw(L,W,P,x,a,b,NA,NB){const svg=$('s3-svg'),X=u=>90+u/L*500,yT=136,yB=152; // tabla entre y=136 y 152
+  const mx=Math.max(W,P,Math.abs(NA),Math.abs(NB),1e-9),k=78/mx,esc=pasoBonito(mx/3);
+  let h=DEF_FLECHA('ar3');
+  // escala de fuerzas
+  h+='<line x1="520" y1="22" x2="'+(520+esc*k)+'" y2="22" stroke="var(--ink)" stroke-width="2"/><line x1="520" y1="17" x2="520" y2="27" stroke="var(--ink)"/><line x1="'+(520+esc*k)+'" y1="17" x2="'+(520+esc*k)+'" y2="27" stroke="var(--ink)"/><text class="sm num" x="'+(526+esc*k)+'" y="26">'+nf(esc,0)+' N</text><text class="sm" x="512" y="26" text-anchor="end">escala</text>';
+  // apoyos (triángulos con suelo rayado), dibujados suaves: en el DCL los reemplazan sus fuerzas
+  const apoyo=u=>{const c=X(u);return'<g opacity=".55"><polygon points="'+c+','+yB+' '+(c-11)+','+(yB+19)+' '+(c+11)+','+(yB+19)+'" fill="var(--oks)" stroke="var(--ok)"/><line x1="'+(c-16)+'" y1="'+(yB+19)+'" x2="'+(c+16)+'" y2="'+(yB+19)+'" stroke="var(--muted)"/>'+
+    [-12,-6,0,6,12].map(d=>'<line x1="'+(c+d)+'" y1="'+(yB+19)+'" x2="'+(c+d-5)+'" y2="'+(yB+25)+'" stroke="var(--muted)" stroke-width=".8"/>').join('')+'</g>'};
+  h+=apoyo(a)+apoyo(b);
+  // tabla con su centro de gravedad
+  h+='<rect x="90" y="'+yT+'" width="500" height="'+(yB-yT)+'" rx="2" fill="var(--grid)" stroke="var(--muted)" stroke-width="1.2"/>'+
+     '<circle cx="'+X(L/2)+'" cy="'+(yT+8)+'" r="4.5" fill="var(--paper)" stroke="var(--ink)"/><path d="M'+X(L/2)+' '+(yT+3.5)+'v9M'+(X(L/2)-4.5)+' '+(yT+8)+'h9" stroke="var(--ink)" stroke-width=".8"/>';
+  // regla
+  const st=pasoBonito(L/8);for(let u=0;u<=L+1e-9;u+=st){h+='<line x1="'+X(u)+'" y1="'+(yB+30)+'" x2="'+X(u)+'" y2="'+(yB+35)+'" stroke="var(--muted)"/><text class="sm num" x="'+X(u)+'" y="'+(yB+47)+'" text-anchor="middle">'+nf(u)+'</text>'}
+  h+='<line x1="90" y1="'+(yB+30)+'" x2="590" y2="'+(yB+30)+'" stroke="var(--muted)"/><text class="sm" x="598" y="'+(yB+47)+'">x (m)</text>';
+  // fuerzas
+  const fl=(xx,y1,y2,c,w)=>'<line x1="'+xx+'" y1="'+y1+'" x2="'+xx+'" y2="'+y2+'" stroke="var('+c+')" stroke-width="'+(w||2.8)+'" marker-end="url(#ar3)"/>';
+  const et=(xx,y,t,c,anc)=>'<text class="strong num" x="'+xx+'" y="'+y+'" text-anchor="'+(anc||'start')+'" style="fill:var('+c+')">'+t+'</text>';
+  if(W>0)h+=fl(X(L/2),yT+8,yT+8+W*k,'--muted')+et(X(L/2)+8,yT+8+W*k,'W = '+nf(W,0)+' N','--muted');
+  if(P>0)h+='<rect x="'+(X(x)-15)+'" y="'+(yT-24)+'" width="30" height="24" rx="3" fill="var(--c2s)" stroke="var(--c2)"/>'+fl(X(x),yT-24-P*k,yT-1,'--c2')+et(X(x)+8,yT-28-P*k+12,'P = '+nf(P,0)+' N','--c2');
+  const re=(u,N,n)=>{if(Math.abs(N)<1e-9)return et(X(u),yB+74,'N'+n+' = 0','--muted','middle');const up=N>0,L0=Math.abs(N)*k,c=up?'--ok':'--bad';
+    return(up?fl(X(u),yB+L0+2,yB+1,c,3.2):fl(X(u),yB+1,yB+L0+2,c,3.2))+et(X(u)+(n==='A'?-8:8),yB+Math.max(L0,22)+14,'N'+n+' = '+nf(N,1)+' N',c,n==='A'?'end':'start')};
+  h+=re(a,NA,'A')+re(b,NB,'B');
+  // brazos de palanca respecto a A
+  const brazo=(u,y,nom)=>{const d=u-a;if(Math.abs(d)<1e-9)return'';const x1=X(a),x2=X(u);
+    return'<line x1="'+x1+'" y1="'+y+'" x2="'+x2+'" y2="'+y+'" stroke="var(--muted)" stroke-dasharray="3 3"/><line x1="'+x1+'" y1="'+(y-4)+'" x2="'+x1+'" y2="'+(y+4)+'" stroke="var(--muted)"/><line x1="'+x2+'" y1="'+(y-4)+'" x2="'+x2+'" y2="'+(y+4)+'" stroke="var(--muted)"/>'+
+      '<text class="sm num" x="'+((x1+x2)/2)+'" y="'+(y-4)+'" text-anchor="middle">brazo '+nom+': '+nf(d)+' m</text>'};
+  let yy=262;const filas=[[b,'NB'],[L/2,'W'],...(P>0?[[x,'P']]:[])];
+  filas.forEach(([u,nom])=>{const t=brazo(u,yy,nom);if(t){h+=t;yy+=22}});
+  h+='<text class="sm" x="'+X(a)+'" y="'+(yT-8)+'" text-anchor="middle" style="fill:var(--ok)">A</text><text class="sm" x="'+X(b)+'" y="'+(yT-8)+'" text-anchor="middle" style="fill:var(--ok)">B</text>';
+  svg.innerHTML=h}
 function s3upd(){
   const L=Math.max(+$('s3-L').value||0,0.1),W=+$('s3-W').value,P=+$('s3-P').value,a=+$('s3-a').value*L,b=+$('s3-b').value*L,x=+$('s3-x').value*L;
-  $('s3-xo').textContent=f(x)+' m';$('s3-ao').textContent=f(a)+' m';$('s3-bo').textContent=f(b)+' m';$('s3-tL').textContent=f(L,2)+' m';
-  const X=u=>80+u/L*520;
-  $('s3-sa').setAttribute('points',X(a)+',154 '+(X(a)-12)+',174 '+(X(a)+12)+',174');$('s3-sb').setAttribute('points',X(b)+',154 '+(X(b)-12)+',174 '+(X(b)+12)+',174');
-  $('s3-box').setAttribute('x',X(x)-17);$('s3-box').style.display=P>0?'':'none';
+  $('s3-xo').textContent=f(x)+' m';$('s3-ao').textContent=f(a)+' m';$('s3-bo').textContent=f(b)+' m';
+
+
   if(Math.abs(b-a)<1e-9){$('s3-eq').innerHTML='<span class="badc">Separa los apoyos A y B: en el mismo punto no hay solución.</span>';return}
-  const NB=(W*(L/2-a)+P*(x-a))/(b-a),NA=W+P-NB,k=80/Math.max(Math.abs(NA),Math.abs(NB),W,P,1);
-  const cs=getComputedStyle(document.documentElement),ok=cs.getPropertyValue('--ok').trim(),bad=cs.getPropertyValue('--bad').trim();
-  vln('s3-fW',X(L/2),147,147+Math.max(W*k,0.01));$('s3-fW').style.display=W>0?'':'none';tx('s3-tW',X(L/2),Math.max(147+W*k+16,178),W>0?'W = '+f(W,0)+' N':'');
-  vln('s3-fP',X(x),112-P*k,111);$('s3-fP').style.display=P>0?'':'none';tx('s3-tP',X(x),Math.max(104-P*k,14),P>0?'P = '+f(P,0)+' N':'');
-  const re=(id,t,u,N,n)=>{if(N>=0)vln(id,X(u),176+N*k,177,ok);else vln(id,X(u),176,176-N*k,bad);$(id).style.display=Math.abs(N)<1e-9?'none':'';
-    tx(t,X(u)+(n==='A'?-30:30),Math.min(196+Math.abs(N)*k,292),'N'+n+' = '+f(N,1)+' N')};
-  re('s3-fA','s3-tA',a,NA,'A');re('s3-fB','s3-tB',b,NB,'B');
+  const NB=(W*(L/2-a)+P*(x-a))/(b-a),NA=W+P-NB;s3draw(L,W,P,x,a,b,NA,NB);
   let h='<b>1) ΣF = 0</b> (arriba = abajo): N_A + N_B = W + P = '+f(W,1)+' + '+f(P,1)+' = '+f(W+P,1)+' N<br>'+
    '<b>2) Στ = 0 respecto a A</b> (N_A tiene brazo 0 y desaparece):<br>'+
    '  N_B·('+f(b-a)+') − W·('+f(L/2-a)+') − P·('+f(x-a)+') = 0<br>'+
@@ -1052,7 +1110,9 @@ function fotoBase64(f){return new Promise((ok,mal)=>{const u=URL.createObjectURL
 const VIEWS=['choque-1d','choque-2d','equilibrio','analizar'];
 function route(w){const h=location.hash.slice(1),v=VIEWS.includes(w)?w:VIEWS.includes(h)?h:'choque-1d';
   VIEWS.forEach(n=>$('v-'+n).hidden=n!==v);document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v?'page':'false'));
-  if(v==='choque-1d')s1upd();if(v==='choque-2d')s2upd()}
+  if(v==='choque-1d')s1upd();if(v==='choque-2d')s2upd();
+  /* en celular, los dibujos anchos empiezan centrados (una sola vez por caja) */
+  requestAnimationFrame(()=>document.querySelectorAll('#v-'+v+' .svgbox').forEach(b=>{if(b.scrollWidth>b.clientWidth+4&&!b.dataset.c){b.scrollLeft=(b.scrollWidth-b.clientWidth)/2;b.dataset.c='1'}}))}
 addEventListener('hashchange',()=>route());
 /* cambiar de vista sin depender de que el visor deje cambiar el #hash */
 function goView(v){route(v);try{history.replaceState(null,'','#'+v)}catch(e){}}
